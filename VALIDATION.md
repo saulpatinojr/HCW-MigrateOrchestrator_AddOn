@@ -3,6 +3,43 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Release 0.3.6 prepared: rebuild for Debian's libzstd1 fix, first image with upstream 0.4.3 (2026-12-02)
+
+What changed: the version (0.3.5 to 0.3.6 in the root and both workspace `package.json` files, `package-lock.json`
+and `repository.manifest.json`), the `CHANGELOG.md` section for 0.3.6, the release named in
+`docs/deployment/lab-host.md`, and `docs/whats-new-upstream.md` (an entry and the status table, which had not been
+updated when pull request 99 adopted upstream `v0.4.3`). This run publishes nothing. The release exists so a new
+`v0.3.6` tag rebuilds the lab image with Debian's fixed `libzstd1` (`1.5.7+dfsg-1+deb13u1`) for CVE-2026-124851, which
+the website's weekly image scan found in the published `v0.3.5` image (website run
+https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/46595476556, tracked in
+https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009).
+
+- **Environment:** Linux authoring sandbox, Node 26.14.0 and npm 11.21.3, no Docker daemon.
+- **Executed:** the eight version lines were edited by hand, four in the manifests and four in `package-lock.json`
+  (the lock diff is the four project version lines and nothing else, the same way as for 0.3.5); `npm ci` (it
+  downloaded the two upstream `v0.4.3` tarballs and accepted them against the lock's integrity hashes); `npm test` —
+  **271 pass, 0 fail** (includes `tests/version-alignment.test.mjs` and `tests/contract/lab-image.test.mjs`);
+  `npm run typecheck` (exit 0); `node scripts/check-release-version.mjs --rehearse --ancestor-of origin/main` and
+  `--tag v0.3.6` — both print `release version consistent: 0.3.6, tag v0.3.6`. The rehearsal ran on the working tree
+  before the commit, while `HEAD` was still `origin/main`; on the branch its "commit is on main" check is expected to
+  fail until the merge.
+- **Checked, read-only:** `infrastructure/docker/Dockerfile.lab`'s final stage runs
+  `apt-get -o Acquire::Retries=0 update --error-on=any` and `apt-get -o Acquire::Retries=0 upgrade -y`, with
+  `ARG PUBLISH_CACHE_BUST=` printed in the same `RUN`, and `publish-images.yml` passes a per-run value to both builds,
+  so a publish run cannot reuse an older upgrade layer; the build installs whatever `libzstd1` Debian's archive serves
+  that day. The base pin has not moved since `v0.3.5` (`git diff v0.3.5 origin/main -- infrastructure/docker` is
+  empty): `node:26-trixie-slim@sha256:e6bedef2…`. Docker Hub's registry answered the anonymous manifest request for
+  `node:26-trixie-slim` with `Docker-Content-Digest: sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389`,
+  a newer build than the pin. It is not adopted here: the upgrade step does not depend on it, and what it contains
+  (its Node.js version, its packages) was not inspected. Upstream: `git ls-remote --tags` shows `v0.4.3` as the newest
+  tag, and `git diff v0.4.3 581d740 -- packages rules scripts/assemble-packages.mjs` in a shallow clone is empty.
+- **Not executed:** `npm run e2e` (no pane or API code changed in this pull request; CI's `e2e` job runs it, and it is
+  the first browser run recorded against upstream `v0.4.3` plus this version); a local image build and a look at
+  `libzstd1` inside it (no Docker daemon); whether Debian's archive already serves the fixed `libzstd1` (the sandbox's
+  proxy refuses `deb.debian.org` and `security-tracker.debian.org`; the scan itself lists the fixed version); the
+  `publish-images.yml` dry run on GitHub (after the merge, on the merge commit the tag will point at; its Trivy step
+  is the check); actionlint, zizmor and hadolint (no workflow or Dockerfile changed; the `build-test` job runs them).
+
 ## Release 0.3.5 prepared: rebuild for Debian's glibc fix (2026-11-23)
 
 What changed: the version only (0.3.4 to 0.3.5 in the root and both workspace `package.json` files, `package-lock.json`
