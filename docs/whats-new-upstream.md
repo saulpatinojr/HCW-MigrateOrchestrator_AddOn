@@ -9,16 +9,16 @@ Read it before you change behaviour, bump the upstream pin or review a `core-upd
 upstream, whether it reaches this edition, and what to run. Add an entry when a change lands upstream that reaches this
 edition (the upstream `CLAUDE.md` asks for the same), newest first, and keep the table below true.
 
-## Current upstream state (checked 2026-10-27; the first and sixth rows re-read 2026-11-23)
+## Current upstream state (checked 2026-10-27; the first six rows re-read 2026-12-02)
 
 | Question | Answer |
 |---|---|
-| Upstream `main` | `73e3a52` on 2026-11-22 (merge of upstream pull request [HCW-MigrateOrchestrator_App#144](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/144), the Learn product-name rows), 71 commits after the `v0.4.1` tag commit `b9fc763` |
-| Latest upstream release | `v0.4.1`, published 2026-10-27, tag commit `b9fc763` (annotated tag) |
-| What this edition pins | `v0.4.1` (adopted by [pull request 54](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/pull/54), merged 2026-10-27): `migration-core` and `migration-ui` as release tarballs, by URL in `package.json` and by integrity hash in `package-lock.json` |
+| Upstream `main` | `581d740` on 2026-11-30 (upstream pull request [HCW-MigrateOrchestrator_App#155](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/155), the weekly Learn move-support report), read 2026-12-02 |
+| Latest upstream release | `v0.4.3`, tagged 2026-11-23, tag commit `56cadb3` (annotated tag). `v0.4.2` was tagged the same day on `38f6f92` and published nothing (the upstream changelog says why) |
+| What this edition pins | `v0.4.3` (adopted by [pull request 99](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/pull/99), which `core-update.yml` opened): `migration-core` and `migration-ui` as release tarballs, by URL in `package.json` and by integrity hash in `package-lock.json` |
 | Drift between pin and latest release | None |
-| Do the pinned hashes match the published assets? | Yes. The two `v0.4.1` tarballs were downloaded on 2026-10-27 and their SHA-512 values equal the `integrity` entries in `package-lock.json` (`sha512-hKnjvlbs…` for core, `sha512-MQxLdcd2…` for ui) |
-| Unreleased upstream changes that touch the tarballs | Seven, read 2026-11-23, all on `main`: `scripts/assemble-packages.mjs` copies the root `LICENSE` into both tarballs ([#124](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/124), merged 2026-11-14; no code change); ten rules in `rules/azure` and `rules/snapshots` ([HCW-MigrateOrchestrator_App#131](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/131), merged 2026-11-21); the Learn parser reads the live page ([HCW-MigrateOrchestrator_App#133](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/133), merged 2026-11-21); the parser drops the label after a type ([HCW-MigrateOrchestrator_App#134](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/134), merged 2026-11-21); four rules marked conditional ([HCW-MigrateOrchestrator_App#136](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/136), merged 2026-11-21); and the CSV and Learn-link crash fixes ([HCW-MigrateOrchestrator_App#141](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/141), merged 2026-11-22), which change source in `csv-ingestion`, `classification-engine` and `terraform-generator`; and the parser flags Learn rows that name a product instead of a resource type ([HCW-MigrateOrchestrator_App#144](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/144), merged 2026-11-22). Each has an entry below. GitHub's compare of `v0.4.1` with `main` lists 84 changed files; the only non-test source files among them under `packages/` are those four (`learn-matrix.ts`, `normalize.ts`, `classify.ts`, `state-impact.ts`), and the root `package.json` changed only development dependencies (`@types/node`, and `fast-check`, which the tarballs do not ship). This edition calls none of the Learn functions |
+| Do the pinned hashes match the published assets? | Yes. `npm ci` on 2026-12-02 downloaded the two `v0.4.3` tarballs and accepted them against the `integrity` entries in `package-lock.json` (`sha512-xGfWNN3d…` for core, `sha512-X7KqSX3w…` for ui); npm refuses a tarball whose hash differs |
+| Unreleased upstream changes that touch the tarballs | None found on 2026-12-02: `git diff v0.4.3 581d740 -- packages rules scripts/assemble-packages.mjs` upstream is empty. The provenance file (entry of 2026-11-24 below) is merged upstream and arrives with the next release; it does not change the tarballs |
 | Tags | Upstream has an active ruleset, "Protect release tags", on `v*` tags. It blocks creating, updating and deleting them except for a repository role that can bypass it (the owner's `v0.4.1` tag push reported "Bypassed rule violations"). Before 2026-10-24 the `v0.3.1` tag had been moved once; that release is no longer pinned. The `integrity` hashes in `package-lock.json` would catch a changed file under a pinned tag |
 
 Dates in this file are in US Central time; GitHub shows UTC, so a release can appear a day later there.
@@ -29,6 +29,23 @@ only the rule-diff report files `rules/reports/learn-diff.json` and `rules/repor
 The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of both `package.json` files and, in `migration-ui`, the exact `migration-core` version it depends on (107 files in core and 30 in ui, in both releases). Upstream CI on `main` at `b9fc763` passed (the `ci`, `security` and `scanners` runs).
 
 ## Entries (newest first)
+
+### 2026-12-02: this edition's release 0.3.6 is prepared; it is the first to carry upstream `v0.4.3` (adopted by pull request 99 on 2026-11-23)
+
+- Upstream release [`v0.4.3`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/tag/v0.4.3) carries
+  everything the entries below marked "unreleased" or "at the next upstream release": the ten corrected move rules
+  (2026-11-16), the four rules marked conditional, the Learn parser changes, the fix for CSV types named `__proto__` or
+  `constructor` (2026-11-22), the product-name rows (2026-11-23) and the MIT licence text in both tarballs. `v0.4.2`
+  was tagged and never released; its changes are all in `v0.4.3`.
+- **Reaches this edition? Yes, and it has been on `main` since 2026-11-23.** The `core-update`
+  [pull request 99](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/pull/99) moved both pins from
+  `v0.4.1` to `v0.4.3`. It added no entry here and no changelog line, and the table above still said `v0.4.1`; this
+  entry, the table and the `CHANGELOG.md` section for 0.3.6 correct that. The published `v0.3.5` image still holds
+  `v0.4.1`; the `v0.3.6` image will be the first with `v0.4.3`.
+- **What was run on 2026-12-02 (Node 26.14.0):** `npm ci` (which checks both tarballs against their hashes),
+  `npm test` and `npm run typecheck`; results are in `VALIDATION.md`. `npm run e2e` runs in CI on the pull request.
+- **Action here:** none beyond the release. The release itself exists to rebuild the lab image for Debian's fixed
+  `libzstd1` ([HCW-HybridCloudWorks#2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)).
 
 ### 2026-11-24: upstream releases will carry their build provenance as a file (merged upstream, not yet released; nothing here changes)
 
