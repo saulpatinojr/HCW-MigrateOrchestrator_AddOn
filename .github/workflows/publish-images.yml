@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false } # every tag and origin/main, for the release guard
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 26, package-manager-cache: false } # no cache can reach the signing job
       # Before anything is built: the guard is node: built-ins only, so no npm ci is needed here.
       - name: The tag, the versions and the changelog agree (a dry run runs the same checks as the tag)

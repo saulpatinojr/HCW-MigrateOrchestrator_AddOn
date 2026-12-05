@@ -5,7 +5,24 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- **Every dependency is brought up to date** (owner request of 2026-12-05). Nothing the pane or the lab API does
+  changes; the upstream packages stay on release `v0.4.3`, which is still the newest.
+  - npm (re-locked with npm, so every integrity hash in `package-lock.json` is the registry's own): `@playwright/test`
+    1.65.1 to 1.65.2 (root, development only; its Chromium build is unchanged, revision 1255), `vite` 8.3.8 to 8.4.1 and
+    `@vitejs/plugin-react` 6.3.0 to 6.3.1 (`apps/lab-web`, development only). Through `vite`, its bundler `rolldown`
+    moves from 1.2.19 to 1.3.4; its WebAssembly fallback no longer pulls in `@napi-rs/wasm-runtime` and the three
+    `@emnapi/*` packages, so they leave the lock. `npm outdated` now reports nothing, and `npm audit` finds no
+    vulnerability.
+  - The lab image's base, `infrastructure/docker/Dockerfile.lab`: `node:26-trixie-slim` moves from
+    `sha256:e6bedef2…` (Node 26.13.1) to `sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389`
+    (Node 26.14.0, published 2026-12-01; the `26.14.0-trixie-slim` tag resolves to the same digest).
+  - GitHub Actions, each pinned to a full commit with its exact version in the comment: `actions/setup-node` v7.1.0 to
+    v7.2.0 (`8fccf151…`), `anthropics/claude-code-action` v1.0.290 to v1.0.295 (`55f40d5a…`), and the website's reusable
+    `addon-guide-check.yml` from `813fa7ba…` to `f6ab9569…` (the website's `main` today; the reusable workflow now
+    checks out its drift script as three files). The comments on `actions/checkout` (`# v7`) and
+    `coder/setup-action` (`# v1`) now name the exact release their commit already was, v7.0.1 and v1.1.0.
 
 ## 0.3.6 — 2026-12-02: the lab image is rebuilt so Debian's fixed libzstd1 is included, and it carries upstream 0.4.3
 
