@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule: { interval: weekly }
     groups: { dev: { dependency-type: development } }
+    # The two upstream packages are pinned to the tarballs of one upstream GitHub Release by URL (ADR-0030), not to a
+    # registry, so Dependabot answers 404 for them and its weekly npm run failed. core-update.yml moves them instead.
+    ignore:
+      - dependency-name: "@hybridcloudworks/migration-core"
+      - dependency-name: "@hybridcloudworks/migration-ui"
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

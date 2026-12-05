@@ -7,6 +7,10 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ### Changed
 
+- **Dependabot's weekly npm run stops failing.** It tried to update `@hybridcloudworks/migration-core` and
+  `@hybridcloudworks/migration-ui`, which come from the upstream release by URL rather than from a registry, got
+  "not found" for both and failed every week since 2026-11-08. `.github/dependabot.yml` now leaves those two to
+  `core-update.yml`, which already moves them.
 - **Every dependency is brought up to date** (owner request of 2026-12-05). Nothing the pane or the lab API does
   changes; the upstream packages stay on release `v0.4.3`, which is still the newest.
   - npm (re-locked with npm, so every integrity hash in `package-lock.json` is the registry's own): `@playwright/test`
