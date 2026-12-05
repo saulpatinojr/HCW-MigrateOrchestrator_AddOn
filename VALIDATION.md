@@ -3,6 +3,34 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Dependencies brought up to date (2026-12-05)
+
+What changed: `@playwright/test` 1.65.2, `vite` 8.4.1 and `@vitejs/plugin-react` 6.3.1 (with a fresh `package-lock.json`
+from `npm install`), the lab image's base digest (`node:26-trixie-slim`, Node 26.14.0), `actions/setup-node` v7.2.0,
+`anthropics/claude-code-action` v1.0.295 and the website's reusable `addon-guide-check.yml` at the website's current
+`main`. The upstream packages are untouched (`v0.4.3`, still the newest release).
+
+- **Environment:** Linux authoring sandbox, Node 26.14.0 and npm 11.21.3, no Docker daemon, a preinstalled Chromium
+  158 (Playwright revision 1243) and no network fetch of browsers.
+- **Executed:** `npm outdated --workspaces --include-workspace-root` before (vite, @vitejs/plugin-react) and after (no
+  output); `npm audit` — 0 vulnerabilities; `npm ci` (both upstream tarballs accepted against the lock's hashes);
+  `npm test` — **271 pass, 0 fail** (includes `tests/contract/lab-image.test.mjs`, which holds the tag-and-digest shape
+  of the base line, and the workflow tests under `tests/security/`); `npm run typecheck` (exit 0); `npm run build`;
+  `npx playwright test` — **5 pass**, run through a temporary config (not committed) that only pointed Chromium at the
+  sandbox's preinstalled Chromium 158, because Playwright 1.65.x expects revision 1255 and the sandbox may not download
+  browsers. CI's `e2e` job installs revision 1255 with `npx playwright install --with-deps chromium`. The test servers
+  stopped with the run; none was left running.
+- **Checked, read-only:** Playwright 1.65.1 and 1.65.2 both name Chromium revision 1255 (`browsers.json` in each
+  `playwright-core` package), so CI's browser does not change. Docker Hub's tag API gives the same digest for
+  `26-trixie-slim`, `26.14.0-trixie-slim` and `26-slim`. Release commits came from `git ls-remote` (`v7.2.0` of
+  `actions/setup-node` is a lightweight tag; `v1.0.295` of `anthropics/claude-code-action` is annotated, and the pin
+  is the commit it points to). The website's compare from `813fa7ba…` to `main` lists
+  `.github/workflows/addon-guide-check.yml` as changed (it now sparse-checks-out three script files instead of one;
+  its inputs are unchanged).
+- **Not executed:** a local image build (no Docker daemon; the `build-test` job and a `publish-images.yml` dry run are
+  the check); actionlint, zizmor and hadolint (not installed here; the `build-test` job runs them); the `guide-drift`
+  workflow against the new pin (it runs on this pull request because `guide-drift.yml` changed).
+
 ## Release 0.3.6 prepared: rebuild for Debian's libzstd1 fix, first image with upstream 0.4.3 (2026-12-02)
 
 What changed: the version (0.3.5 to 0.3.6 in the root and both workspace `package.json` files, `package-lock.json`
