@@ -253,7 +253,7 @@ import { fileURLToPath } from "node:url";
 // `node-version` or `node-version-file`, read through `${{ env.X }}` (the step's, job's or workflow's `env:`), `${{
 // matrix.X }}` (every entry of the job's matrix list) and the named version file. A version that names a line only
 // (`26`, `26.x`, `3.15`, `3.15.x`) stands for that line's newest release, so it passes when the line is at or above the
-// floor's; an exact version (`26.10.0`) must be at or above the floor itself; anything else (`26.11.0-rc.1`,
+// floor's; an exact version (`26.12.0`) must be at or above the floor itself; anything else (`26.11.0-rc.1`,
 // `26.11.0.0`, `lts/*`) cannot be compared. A value this test cannot work out fails it, naming the step, rather than
 // passing unchecked, unless BELOW_FLOOR_ALLOWED lists it with a reason. The website runs this rule on its composite
 // actions only, because its scripts/version-floors.test.mjs reads its workflows' pins.
@@ -556,10 +556,10 @@ const SETUP = { node: /^actions\/setup-node@/, python: /^actions\/setup-python@/
 // astral-sh/setup-uv sets Python up only when given a `python-version` at or above the floor (see `setsUp`).
 const SETUP_UV = /^astral-sh\/setup-uv@/;
 // The floors, written in here (the website reads them from its scripts/version-floors.json): Python 3.15.2, Node.js
-// 26.11.0. Python's floor is the newest patch of its line since the owner's decision of 2026-11-14 (round 4, #1707),
+// 26.13.0 (the website's Node floor since 2026-12-16). Python's floor is the newest patch of its line since the owner's decision of 2026-11-14 (round 4, #1707),
 // so it moves with every Python patch release.
 const PYTHON_FLOOR = [3, 15, 2];
-const NODE_FLOOR = [26, 11, 0];
+const NODE_FLOOR = [26, 13, 0];
 const FLOORS = { python: PYTHON_FLOOR, node: NODE_FLOOR };
 // The one bare interpreter name that chooses a Python at or above the floor wherever it is found on PATH: the floor's
 // own `python3.15` (round 3, #1707). Any other bare name (`python3`, `python`, `python3.14`, a version like `3.15`) is
@@ -3910,8 +3910,8 @@ describe("round two, Copilot round one: outputs, quoting, substitutions, option 
       // `N.M.x` names a line, like `N.M` (Copilot on HCW-HybridCloudWorks#1719).
       ["3.15.x", "python", false],
       ["3.14.x", "python", true],
-      ["26.11.x", "node", false],
-      ["26.10.x", "node", true],
+      ["26.13.x", "node", false],
+      ["26.12.x", "node", true],
       ["3.15.x.1", "python", null],
     ];
     for (const [version, kind, below] of cases) assert.equal(belowFloor(version, kind), below, `${version} / ${kind}`);
@@ -6344,8 +6344,8 @@ test("statuses follow &&, || and !", () => {
 test("a line meets the floor by its line, an exact version in full", () => {
   const cases = [
     ["26.0.0", "node", true],
-    ["26.10.0", "node", true],
-    ["26.11.0", "node", false],
+    ["26.12.0", "node", true],
+    ["26.13.0", "node", false],
     ["26", "node", false],
     ["26.x", "node", false],
     ["v27.0.0", "node", false],

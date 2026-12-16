@@ -5,14 +5,14 @@
 # `npm ci` fetches and verifies them like registry packages (ADR-0030; no sibling checkout).
 # docker build -f infrastructure/docker/Dockerfile.lab .
 #
-# Base image pinned by digest (the multi-arch index of node:26-trixie-slim, resolved from Docker Hub on 2026-12-05:
-# Node 26.14.0, published 2026-12-01; the 26.14.0-trixie-slim tag resolves to the same digest). Moved
+# Base image pinned by digest (the multi-arch index of node:26-trixie-slim, resolved from Docker Hub on 2026-12-16:
+# Node 26.15.0, image built 2026-12-09; the 26.15.0-trixie-slim tag resolves to the same digest). Moved
 # from node:26-bookworm-slim (Debian 12, apt 2.6.1) for CVE-2026-109518 (website issue
 # saulpatinojr/HCW-HybridCloudWorks#1562): Debian 13 is the current stable release, and the other add-on images already
 # build on it. `docker buildx imagetools inspect node:26-trixie-slim` prints this
 # digest; a later tag move is adopted deliberately by changing both parts of the line together (Dependabot's docker
 # ecosystem proposes it). tests/contract/lab-image.test.mjs pins the shape of this file.
-ARG NODE_IMAGE=node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+ARG NODE_IMAGE=node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 FROM ${NODE_IMAGE} AS build
 WORKDIR /srv/addon
 COPY package.json package-lock.json tsconfig.base.json tsconfig.build.json ./
