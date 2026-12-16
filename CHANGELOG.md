@@ -5,8 +5,34 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+## 0.3.7 — 2026-12-16: the lab image moves to Node 26.15.0 so Docker Scout's fixable HIGH findings are cleared
+
+This release exists so the lab host can leave `img-mo-lab-addon:v0.3.6`. On 2026-12-16 the website's weekly Docker
+Scout check ([run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018), job
+"Scout migration") failed on that image with eight HIGH findings that each have a fix: CVE-2026-143941, -143942,
+-143943 and -143948 in Node.js (fixed in 26.15.0) and CVE-2026-136270 and CVE-2026-84243 in Debian's glibc (fixed in
+`2.41-12+deb13u6`). Publishing the image is the tag `v0.3.7`, which is the owner's step and is not part of the pull
+request that prepares this version. The version moves from `0.3.6` to `0.3.7` in the root and both workspace
+`package.json` files, `package-lock.json` and `repository.manifest.json`; the upstream packages stay on `v0.4.3`.
+
 ### Changed
 
+- **The lab image's base moves to Node 26.15.0.** `infrastructure/docker/Dockerfile.lab` now pins
+  `node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818` (resolved from
+  Docker Hub on 2026-12-16; its amd64 image says `NODE_VERSION=26.15.0` and was built 2026-12-09, and the
+  `26.15.0-trixie-slim` tag resolves to the same digest). It replaces `sha256:0266f6c9…` (Node 26.14.0). That base's
+  own glibc is still `2.41-12+deb13u5`; the fixed `deb13u6` comes in through the final stage's `apt-get upgrade`,
+  which runs on every publish build, so the publish run's Trivy scan is what shows it arrived.
+- **Every other place that installs Node moves with it, or already follows the newest 26.x.** The devcontainer adds the
+  Node feature at `26.15.0`, because its `typescript-node:26-bookworm` image still ships 26.13.1. The six
+  `actions/setup-node` steps in the workflows asked for `26` but ran 26.13.1, the copy already on the runner (the
+  first CI run of this change printed `node: v26.13.1`), because `setup-node` uses a cached copy of the line unless
+  told to look for a newer one. Each now also sets `check-latest: true`, so every run installs the newest 26.x
+  (26.15.0 today). `engines.node` stays `>=26` (the line rule of ADR-0029). The Node floor in
+  `tests/security/workflow-runtime-setup.test.mjs` moves from 26.11.0 to 26.13.0, the website's floor since
+  2026-12-16.
+- **The README's upstream badge** said `v0.4.1`; this edition has carried upstream `v0.4.3` since 0.3.6, and the badge
+  now says so.
 - **Dependabot's weekly npm run stops failing.** It tried to update `@hybridcloudworks/migration-core` and
   `@hybridcloudworks/migration-ui`, which come from the upstream release by URL rather than from a registry, got
   "not found" for both and failed every week since 2026-11-08. `.github/dependabot.yml` now leaves those two to

@@ -3,6 +3,41 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Release 0.3.7 prepared: lab image on Node 26.15.0 for Docker Scout's fixable HIGH findings (2026-12-16)
+
+What changed: the lab image's base (`node:26-trixie-slim`, from `sha256:0266f6c9…` with Node 26.14.0 to
+`sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818` with Node 26.15.0), the devcontainer's Node
+(the Node feature at `26.15.0`), `check-latest: true` on the six `actions/setup-node` steps (CI's first run of this
+change showed `node-version: 26` resolving to the runner's cached 26.13.1), the Node floor in `tests/security/workflow-runtime-setup.test.mjs` (26.11.0 to
+26.13.0, with its four example versions), the version (0.3.6 to 0.3.7 in the root and both workspace `package.json`
+files, `package-lock.json` and `repository.manifest.json`), the `CHANGELOG.md` section for 0.3.7, the README's upstream
+badge (`v0.4.1` to `v0.4.3`), the release named in `docs/deployment/lab-host.md` and an entry in
+`docs/whats-new-upstream.md`. The upstream packages are untouched (`v0.4.3`, still the newest release).
+
+- **Environment:** Linux cloud session, Node 26.15.0 and npm 11.21.3 (the `node-v26.15.0-linux-x64.tar.xz` download
+  from nodejs.org; its sha256 matched `SHASUMS256.txt`), no Docker daemon.
+- **Executed:** `npm ci` (both upstream tarballs accepted against the lock's hashes); `npm test` — **271 pass, 0 fail**
+  (includes `tests/contract/lab-image.test.mjs`, which holds the tag-and-digest shape of the base line, and the
+  workflow floor test with the new Node floor); `npm run typecheck` (exit 0);
+  `node scripts/check-release-version.mjs`, `--tag v0.3.7` and `--rehearse --ancestor-of origin/main` — each prints
+  `release version consistent: 0.3.7` (with `, tag v0.3.7` for the last two). The rehearsal ran on the working tree
+  before the commit, while `HEAD` was still `origin/main`.
+- **Checked, read-only:** Docker Hub's registry answered the anonymous manifest request for `node:26-trixie-slim`
+  with `Docker-Content-Digest: sha256:d1bc497d…` (an OCI index); `26.15.0-trixie-slim` gives the same digest. The
+  index's `linux/amd64` image config carries `NODE_VERSION=26.15.0` and was created 2026-12-09. The NetworkEyes App's
+  web image (`apps/network-assessment-web/Dockerfile`) pins the same digest. The `dpkg` status file in that amd64
+  image's Debian layer lists `libc6` and `libc-bin` at `2.41-12+deb13u5`, one below the fixed `deb13u6`, so the
+  glibc fix depends on the final stage's `apt-get upgrade` finding `deb13u6` on Debian's mirrors when the image is
+  built. Microsoft's `devcontainers/typescript-node` images `26-bookworm` and `26-trixie` both carry
+  `NODE_VERSION=26.13.1` (built 2026-11-20), which is why the devcontainer installs Node through the Node feature.
+  Upstream: `git ls-remote --tags` shows `v0.4.3` as the newest tag; `git diff v0.4.3 75db5c7 -- packages rules
+  scripts/assemble-packages.mjs` lists only `packages/ui/package.json` dependency ranges and the two rule-diff reports.
+- **Not executed:** a local image build and a look at `libc6` inside it (no Docker daemon; the `build-test` job and the
+  `publish-images.yml` dry run, whose Trivy step refuses fixable HIGH and CRITICAL findings, are the check); a Docker
+  Scout scan of the new image (the website's weekly check does that once the lab host runs `v0.3.7`); `npm run e2e`
+  locally (no pane or API code changed; CI's `e2e` job runs it); opening the devcontainer (no Docker daemon);
+  actionlint, zizmor and hadolint locally (not installed here; the `build-test` job runs all three).
+
 ## Dependencies brought up to date (2026-12-05)
 
 What changed: `@playwright/test` 1.65.2, `vite` 8.4.1 and `@vitejs/plugin-react` 6.3.1 (with a fresh `package-lock.json`
