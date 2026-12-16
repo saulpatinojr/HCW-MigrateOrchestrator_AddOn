@@ -24,9 +24,11 @@ request that prepares this version. The version moves from `0.3.6` to `0.3.7` in
   own glibc is still `2.41-12+deb13u5`; the fixed `deb13u6` comes in through the final stage's `apt-get upgrade`,
   which runs on every publish build, so the publish run's Trivy scan is what shows it arrived.
 - **Every other place that installs Node moves with it, or already follows the newest 26.x.** The devcontainer adds the
-  Node feature at `26.15.0`, because its `typescript-node:26-bookworm` image still ships 26.13.1. The workflows'
-  `actions/setup-node` steps ask for `26`, which picks the newest 26.x release each run, so they need no change.
-  `engines.node` stays `>=26` (the line rule of ADR-0029). The Node floor in
+  Node feature at `26.15.0`, because its `typescript-node:26-bookworm` image still ships 26.13.1. The six
+  `actions/setup-node` steps in the workflows asked for `26` but ran 26.13.1, the copy already on the runner (the
+  first CI run of this change printed `node: v26.13.1`), because `setup-node` uses a cached copy of the line unless
+  told to look for a newer one. Each now also sets `check-latest: true`, so every run installs the newest 26.x
+  (26.15.0 today). `engines.node` stays `>=26` (the line rule of ADR-0029). The Node floor in
   `tests/security/workflow-runtime-setup.test.mjs` moves from 26.11.0 to 26.13.0, the website's floor since
   2026-12-16.
 - **The README's upstream badge** said `v0.4.1`; this edition has carried upstream `v0.4.3` since 0.3.6, and the badge

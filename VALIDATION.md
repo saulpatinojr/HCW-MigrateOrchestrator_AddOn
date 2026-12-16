@@ -7,7 +7,8 @@ from what was not. Engine, rule and UI validation lives upstream in `saulpatinoj
 
 What changed: the lab image's base (`node:26-trixie-slim`, from `sha256:0266f6c9…` with Node 26.14.0 to
 `sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818` with Node 26.15.0), the devcontainer's Node
-(the Node feature at `26.15.0`), the Node floor in `tests/security/workflow-runtime-setup.test.mjs` (26.11.0 to
+(the Node feature at `26.15.0`), `check-latest: true` on the six `actions/setup-node` steps (CI's first run of this
+change showed `node-version: 26` resolving to the runner's cached 26.13.1), the Node floor in `tests/security/workflow-runtime-setup.test.mjs` (26.11.0 to
 26.13.0, with its four example versions), the version (0.3.6 to 0.3.7 in the root and both workspace `package.json`
 files, `package-lock.json` and `repository.manifest.json`), the `CHANGELOG.md` section for 0.3.7, the README's upstream
 badge (`v0.4.1` to `v0.4.3`), the release named in `docs/deployment/lab-host.md` and an entry in
@@ -35,8 +36,7 @@ badge (`v0.4.1` to `v0.4.3`), the release named in `docs/deployment/lab-host.md`
   `publish-images.yml` dry run, whose Trivy step refuses fixable HIGH and CRITICAL findings, are the check); a Docker
   Scout scan of the new image (the website's weekly check does that once the lab host runs `v0.3.7`); `npm run e2e`
   locally (no pane or API code changed; CI's `e2e` job runs it); opening the devcontainer (no Docker daemon);
-  actionlint, zizmor and hadolint (no workflow changed; the Dockerfile change is the `ARG` line and its comment, and
-  the `build-test` job runs them).
+  actionlint, zizmor and hadolint locally (not installed here; the `build-test` job runs all three).
 
 ## Dependencies brought up to date (2026-12-05)
 
