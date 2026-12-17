@@ -19,6 +19,14 @@ credentials and cannot execute anything**; inventories are processed in memory o
 upload the CSV that the Azure portal gives you under *All resources → Export to CSV*, answer a few questions (or skip
 them), and read the plan or download the bundle. No account, no sign-in, nothing installed.
 
+![The Migration Explorer pane after a run on the built-in sample: summary tiles (29 resources, 1 that needs validation, high complexity, and how many resources fall under each way of moving, such as 7 native-move and 11 recreate-and-migrate), a notice that only an exported inventory was analysed and no Azure tenant was accessed, the "Download output bundle" and "Delete my data now" buttons, and the first rows of the resources table.](docs/assets/migration-sample-result.png)
+
+*What a run looks like.* The picture shows the built-in synthetic sample
+([`samples/resources-csv/sample-resources.csv`](samples/resources-csv/sample-resources.csv), also served at
+`/api/sample.csv`), not a real inventory: its subscription is `00000000-0000-0000-0000-000000000001` and every resource
+is named `hcw-sample-*`. What you get back is described in [`docs/demo/output-bundle.md`](docs/demo/output-bundle.md)
+(the files in the bundle) and [`docs/demo/user-guide.md`](docs/demo/user-guide.md) (what a user does in the explorer).
+
 This repository is the slim, downstream edition of the appliance in
 [`HCW-MigrateOrchestrator_App`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App): the **CSV lab API**, the
 **pane app** the website frames at `/tools/migration`, the browser e2e, the lab image and the **website-integration docs**. The engine, rule corpus, CLI and explorer components live upstream and arrive here as the

@@ -3,6 +3,26 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## A picture of the tool in the README (2026-12-17)
+
+What changed: `README.md` shows a picture of the pane after a run on the built-in synthetic sample, stored as
+`docs/assets/migration-sample-result.png` and added to `repository.manifest.json`'s required files. No code, workflow
+or dependency changed. The picture was taken from this repository's own build, run on this machine only
+(`AMO_ALLOW_NO_TURNSTILE=1`, bound to `127.0.0.1`), with the sample the API serves at `/api/sample.csv`; the server was
+stopped afterwards.
+
+- **Environment:** Linux cloud session, Node 26.15.0 and npm 10.9.9; Chromium through Playwright 1.63.0, already
+  installed in the session.
+- **Executed:** `npm ci` (0 vulnerabilities); `npm test` — **271 pass, 0 fail**; `npm run build` (exit 0), to run the
+  pane for the picture.
+- **Not executed:** `npm run e2e`. The change touches neither the explorer nor the API, which is when the browser suite
+  applies; CI's `build-test` job still runs it. actionlint, zizmor and hadolint are not installed here and no workflow
+  or Dockerfile changed.
+- **Seen while taking the picture, not changed here:** in a 1280-pixel-wide window the Resources table is wider than
+  its box (1386 pixels in a 974-pixel box), so its last columns are reached by scrolling the box sideways. The table is
+  the `DecisionTable` component of the upstream package `@hybridcloudworks/migration-ui`, so a change to it is made
+  upstream.
+
 ## The workflow runtime check's Python floor moves to 3.15.3 (2026-12-17)
 
 What changed: `PYTHON_FLOOR` in `tests/security/workflow-runtime-setup.test.mjs`, from `[3, 15, 2]` to `[3, 15, 3]`, and
