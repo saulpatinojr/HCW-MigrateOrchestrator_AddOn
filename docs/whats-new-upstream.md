@@ -40,7 +40,7 @@ The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of bot
   nothing. It is disabled while the sample loads, and if the sample cannot be fetched the step says "The sample could
   not be loaded. Try again, or choose your own file." and the file box keeps working. The upstream `CHANGELOG.md`
   (section "Unreleased") and `VALIDATION.md` describe it and the checks that were run.
-- **Status:** committed on the upstream branch `claude/determined-ritchie-mj5zhs` on 2026-12-17. It is **not** merged
+- **Status:** opened upstream as [pull request 170](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/170) on 2026-12-17. It is **not** merged
   to upstream `main` and **not** in a release. The newest release is still `v0.4.3` and the pin stays there.
 - **Reaches this edition? Not until two things happen.** First an upstream release has to carry it and `core-update.yml`
   has to bring that release down. Even then the pane looks the same as today, because the setting is off unless the
