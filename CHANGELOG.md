@@ -5,6 +5,7 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **A picture of the tool in the README.** `README.md` now shows the pane after a run on the built-in synthetic sample (`docs/assets/migration-sample-result.png`, listed in `repository.manifest.json`), with links to the sample file and to the two pages that describe what a run gives back. The sample's subscription is `00000000-0000-0000-0000-000000000001` and its resources are named `hcw-sample-*`; nothing in the picture is real. No code changed, so the published image and the live tool are the same as before.
 - **The workflow runtime check now holds Python to 3.15.3** (the website's floor in its `scripts/version-floors.json`, moved on 2026-12-09). `tests/security/workflow-runtime-setup.test.mjs` writes the floor in by hand, and it still said 3.15.2. Its boundary tests are built from the floor, so they now check that 3.15.2 is refused and 3.15.3 passes. The only Python pin here, the `actions/setup-python` step in `ci.yml`, names the line `3.15`, which resolves to the newest patch when it runs, so no workflow changes.
 
 ## 0.3.7 — 2026-12-16: the lab image moves to Node 26.15.0 so Docker Scout's fixable HIGH findings are cleared

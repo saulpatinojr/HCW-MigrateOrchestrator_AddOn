@@ -8,6 +8,7 @@
     "package.json", "package-lock.json", "tsconfig.base.json", "tsconfig.build.json", "Makefile", ".env.example", ".gitignore", "playwright.config.ts",
     "docker-compose.yml",
     "docs/website-integration/integration-guide.md", "docs/website-integration/routes.md", "docs/api/openapi.yaml", "docs/deployment/lab-host.md", "docs/deployment/coder.md", "docs/deployment/appliance.md", "docs/security/threat-model.md", "docs/adr/ADR-0028-appliance-upstream-web-front-downstream.md",
+    "docs/assets/migration-sample-result.png",
     "samples/resources-csv/sample-resources.csv",
     "scripts/package-repository.sh", "scripts/package-repository.ps1",
     ".github/copilot-instructions.md", ".github/workflows/ci.yml", ".github/workflows/core-update.yml", ".github/workflows/publish-images.yml", ".github/workflows/iac-validate.yml",
