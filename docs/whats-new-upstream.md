@@ -9,7 +9,7 @@ Read it before you change behaviour, bump the upstream pin or review a `core-upd
 upstream, whether it reaches this edition, and what to run. Add an entry when a change lands upstream that reaches this
 edition (the upstream `CLAUDE.md` asks for the same), newest first, and keep the table below true.
 
-## Current upstream state (checked 2026-10-27; the first six rows re-read 2026-12-16)
+## Current upstream state (checked 2026-10-27; the first six rows re-read 2026-12-16; the sixth row added to on 2026-12-17)
 
 | Question | Answer |
 |---|---|
@@ -18,7 +18,7 @@ edition (the upstream `CLAUDE.md` asks for the same), newest first, and keep the
 | What this edition pins | `v0.4.3` (adopted by [pull request 99](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/pull/99), which `core-update.yml` opened): `migration-core` and `migration-ui` as release tarballs, by URL in `package.json` and by integrity hash in `package-lock.json` |
 | Drift between pin and latest release | None |
 | Do the pinned hashes match the published assets? | Yes. `npm ci` on 2026-12-16 (and before it on 2026-12-02) downloaded the two `v0.4.3` tarballs and accepted them against the `integrity` entries in `package-lock.json` (`sha512-xGfWNN3d…` for core, `sha512-X7KqSX3w…` for ui); npm refuses a tarball whose hash differs |
-| Unreleased upstream changes that touch the tarballs | Dependency ranges only, read 2026-12-16: `git diff v0.4.3 75db5c7 -- packages rules scripts/assemble-packages.mjs` upstream lists `packages/ui/package.json` (the `@radix-ui/react-dialog` and `@radix-ui/react-tabs` ranges and the development-only `@types/react`, upstream pull requests [#153](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/153), [#164](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/164) and [#166](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/166)) and the two rule-diff report files, which the core tarball does not ship. No source or rule changed. The provenance file (entry of 2026-11-24 below) is merged upstream and arrives with the next release; it does not change the tarballs |
+| Unreleased upstream changes that touch the tarballs | Dependency ranges only, read 2026-12-16: `git diff v0.4.3 75db5c7 -- packages rules scripts/assemble-packages.mjs` upstream lists `packages/ui/package.json` (the `@radix-ui/react-dialog` and `@radix-ui/react-tabs` ranges and the development-only `@types/react`, upstream pull requests [#153](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/153), [#164](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/164) and [#166](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/166)) and the two rule-diff report files, which the core tarball does not ship. No source or rule changed. The provenance file (entry of 2026-11-24 below) is merged upstream and arrives with the next release; it does not change the tarballs. **Merged upstream on 2026-12-17, after that diff was read:** the optional "Use the sample" button (entry of 2026-12-17 below) is a source change to `migration-ui`. It is committed on an upstream branch, not merged to upstream `main` and not in any release |
 | Tags | Upstream has an active ruleset, "Protect release tags", on `v*` tags. It blocks creating, updating and deleting them except for a repository role that can bypass it (the owner's `v0.4.1` tag push reported "Bypassed rule violations"). Before 2026-10-24 the `v0.3.1` tag had been moved once; that release is no longer pinned. The `integrity` hashes in `package-lock.json` would catch a changed file under a pinned tag |
 
 Dates in this file are in US Central time; GitHub shows UTC, so a release can appear a day later there.
@@ -29,6 +29,41 @@ only the rule-diff report files `rules/reports/learn-diff.json` and `rules/repor
 The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of both `package.json` files and, in `migration-ui`, the exact `migration-core` version it depends on (107 files in core and 30 in ui, in both releases). Upstream CI on `main` at `b9fc763` passed (the `ci`, `security` and `scanners` runs).
 
 ## Entries (newest first)
+
+### 2026-12-17: upstream adds an optional "Use the sample" button for the upload step; merged, not released, nothing to adopt yet
+
+- **What changed upstream:** `MigrationExplorer` and `UploadStep` in `@hybridcloudworks/migration-ui` take a new optional
+  setting, `sampleButton` (`true` or `false`, default `false`). With it on, the upload step shows a "Use the sample"
+  button, so a visitor can try the built-in sample without downloading it and uploading it again. The button fetches
+  the sample and treats it as a file the visitor chose: the same `.csv` and 5 MB checks, the same preview and
+  questions, and the same upload with human verification when the assessment is run. Pressing the button uploads
+  nothing. It is disabled while the sample loads, and if the sample cannot be fetched the step says "The sample could
+  not be loaded. Try again, or choose your own file." and the file box keeps working. The upstream `CHANGELOG.md`
+  (section "Unreleased") and `VALIDATION.md` describe it and the checks that were run.
+- **Status:** opened upstream as [pull request 170](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/170) and merged to upstream
+  `main` on 2026-12-17. It is **not** in a release. The newest release is still `v0.4.3` and the pin stays there.
+- **Reaches this edition? Not until two things happen.** First an upstream release has to carry it and `core-update.yml`
+  has to bring that release down. Even then the pane looks the same as today, because the setting is off unless the
+  pane asks for it: with `sampleButton` left out the upload step renders exactly as it does now (upstream has a test
+  for that).
+- **What this edition does to use it, once a release carries it:**
+  1. In `apps/lab-web/src/PaneApp.tsx`, add `sampleButton` to the `<MigrationExplorer … />` element. That is the only
+     code change. To show the button only when the sample is being served, pass
+     `sampleButton={health.capabilities?.includes("sample-csv")}` and add `capabilities?: string[]` to the `Health`
+     type in that file; `/api/health` already lists `sample-csv` when the sample route is on.
+  2. Nothing new is needed for the sample's address. The explorer builds it as `apiBaseUrl` followed by
+     `/api/sample.csv`, the same address the "download a synthetic sample" link uses today. The pane passes
+     `apiBaseUrl=""`, so that is this edition's own lab API route (`apps/lab-api/src/app.ts`, which serves
+     `samples/resources-csv/sample-resources.csv`). The fetch goes through the `fetchImpl` the pane already passes. It
+     is a same-origin GET, which the pane's content security policy (`connect-src 'self'`) already allows, and it is
+     not one of the rate-limited upload routes.
+  3. Add an end-to-end test for the button (press it, see the preview and the questions, run the assessment), because
+     upstream has no browser test harness and checked the click by hand only. Check the pane's visitor text for vendor
+     names as usual; the three new strings are "Use the sample", "Loads the synthetic sample here, with no download."
+     and the error sentence above, and none names a vendor.
+- **What to run then:** `npm ci`, `npm test`, `npm run typecheck` and `npm run e2e`.
+- **What was run for this entry:** nothing here; this change is this file and one line in `CHANGELOG.md`. Upstream ran
+  `npm test` (552 passed), `npm run rules:validate`, `npm run packages:verify` and `npm run typecheck` on the branch.
 
 ### 2026-12-16: this edition's release 0.3.7 is prepared; upstream is still `v0.4.3`, nothing to adopt
 
