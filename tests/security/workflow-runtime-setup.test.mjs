@@ -151,7 +151,7 @@ import { fileURLToPath } from "node:url";
 // `$X` in a `PIPX_DEFAULT_PYTHON=` there chooses nothing (Copilot on HCW-MigrateOrchestrator_AddOn#77). The plain `env
 // PATH="$PATH" bash -e {0}` is reported too, conservatively: env cannot find bash on the PATH `$PATH` and the step
 // stops (`env: 'bash': No such file or directory`, exit 127) before anything runs. Python's floor is the newest patch
-// of its line (3.15.2 on 2026-11-14), by the owner's decision of 2026-11-14, so a set-up step that asks for an earlier
+// of its line (3.15.2 on 2026-11-14, 3.15.3 since 2026-12-17), by the owner's decision of 2026-11-14, so a set-up step that asks for an earlier
 // patch of the line, or a command named by one (`python3.15.1` that day), is below it, while a line-only `3.15` still
 // stands for the newest and passes; the tests build those cases from PYTHON_FLOOR, written in below, which moves with
 // every Python patch release now. A GitHub expression in `shell:` is read as one word, as GitHub fills it in. GitHub's
@@ -555,10 +555,10 @@ const SYSTEM_PYTHON = new RegExp(`^(?:${RUNNER_PYTHON_FOLDERS.map((folder) => fo
 const SETUP = { node: /^actions\/setup-node@/, python: /^actions\/setup-python@/ };
 // astral-sh/setup-uv sets Python up only when given a `python-version` at or above the floor (see `setsUp`).
 const SETUP_UV = /^astral-sh\/setup-uv@/;
-// The floors, written in here (the website reads them from its scripts/version-floors.json): Python 3.15.2, Node.js
+// The floors, written in here (the website reads them from its scripts/version-floors.json): Python 3.15.3 (since 2026-12-17), Node.js
 // 26.13.0 (the website's Node floor since 2026-12-16). Python's floor is the newest patch of its line since the owner's decision of 2026-11-14 (round 4, #1707),
 // so it moves with every Python patch release.
-const PYTHON_FLOOR = [3, 15, 2];
+const PYTHON_FLOOR = [3, 15, 3];
 const NODE_FLOOR = [26, 13, 0];
 const FLOORS = { python: PYTHON_FLOOR, node: NODE_FLOOR };
 // The one bare interpreter name that chooses a Python at or above the floor wherever it is found on PATH: the floor's

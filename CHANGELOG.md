@@ -5,6 +5,8 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **The workflow runtime check now holds Python to 3.15.3** (the website's floor in its `scripts/version-floors.json`, moved on 2026-12-09). `tests/security/workflow-runtime-setup.test.mjs` writes the floor in by hand, and it still said 3.15.2. Its boundary tests are built from the floor, so they now check that 3.15.2 is refused and 3.15.3 passes. The only Python pin here, the `actions/setup-python` step in `ci.yml`, names the line `3.15`, which resolves to the newest patch when it runs, so no workflow changes.
+
 ## 0.3.7 — 2026-12-16: the lab image moves to Node 26.15.0 so Docker Scout's fixable HIGH findings are cleared
 
 This release exists so the lab host can leave `img-mo-lab-addon:v0.3.6`. On 2026-12-16 the website's weekly Docker

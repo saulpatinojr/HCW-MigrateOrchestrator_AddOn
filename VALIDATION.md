@@ -3,6 +3,24 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## The workflow runtime check's Python floor moves to 3.15.3 (2026-12-17)
+
+What changed: `PYTHON_FLOOR` in `tests/security/workflow-runtime-setup.test.mjs`, from `[3, 15, 2]` to `[3, 15, 3]`, and
+the two comments that name it, so it matches the website's Python floor (`"floor": "3.15.3"` in
+`scripts/version-floors.json` on the website's `main`, read with `gh api` on 2026-12-17; `checkedOn` 2026-12-09). The
+boundary cases in "holds Python to the newest patch of its line" are built from `PYTHON_FLOOR`, so they now expect
+3.15.0 and 3.15.2 to be below the floor and 3.15.3, 3.15.4, `3.15`, `3.15.x` and 3.16.0 to pass. The fixed examples
+elsewhere in the file (3.15.0, `3.15.1t`, `python3.15.1t`) were below 3.15.2 and stay below 3.15.3, so none of them
+changes. The only Python pin in the repository is `ci.yml`'s `actions/setup-python` step with `python-version: "3.15"`,
+which names the line and resolves to its newest patch when it runs, so no workflow changes. The devcontainer and
+`infrastructure/docker/Dockerfile.lab` install no Python.
+
+- **Environment:** Linux cloud session, Node 22.23.5 and npm 10.9.9 (below the `>=26` engines range, which npm warned
+  about; the tests do not depend on it).
+- **Executed:** `npm ci`; `node --test tests/security/workflow-runtime-setup.test.mjs` — **105 pass, 0 fail**;
+  `npm test` — **271 pass, 0 fail**; `npm run typecheck` (exit 0).
+- **Not executed:** actionlint, zizmor and hadolint locally (not installed here; the `build-test` job runs all three).
+
 ## Release 0.3.7 prepared: lab image on Node 26.15.0 for Docker Scout's fixable HIGH findings (2026-12-16)
 
 What changed: the lab image's base (`node:26-trixie-slim`, from `sha256:0266f6c9…` with Node 26.14.0 to
