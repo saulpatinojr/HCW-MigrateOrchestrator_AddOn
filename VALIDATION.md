@@ -3,6 +3,59 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Unfixable base-image findings kept out of reach (2026-12-18)
+
+What changed: a new step in `publish-images.yml`'s `build-scan-publish` job (the only job that builds the lab image; it
+runs on every manual dry run and every `v*` tag) runs `CHECK_PULL_NEVER=1 bash scripts/ci/check_unfixed_base_findings.sh
+"${IMAGE}:scan"` after the edition boundary step and before the Trivy scan. The script is the same file, byte for byte,
+as in the upstream appliance repository and `HCW-NetworkEyes_App`. It starts the image once, with
+`docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --entrypoint sh` (and `--pull never`,
+because `CHECK_PULL_NEVER=1`: the `:scan` tag is local and nothing may be pulled in its place). A short script inside
+prints one line per check and a last `PROBES-DONE`, and the image fails if the `sqlite3` program is on the `PATH` or its
+package is installed (CVE-2026-119586, `libsqlite3-0`), if `dpkg-source` is or `dpkg-dev` is installed (CVE-2026-91094,
+`dpkg`), or if `locale -a` lists, or `LANG`, `LC_ALL` or `LC_CTYPE` names, a yi_US, CP1255 or CP1258 locale
+(CVE-2026-146838, glibc). A check that cannot run (no `dpkg-query`, `locale` or `grep`), a docker failure (a missing
+image, a container stopped part-way), a missing answer and a missing `PROBES-DONE` fail too; no image is exit 2, and an
+argument that is empty or starts with `-` is refused with exit 2 before docker runs. Debian will not fix these three in
+Debian 13, and the Trivy step (`ignore-unfixed: true`) never shows them. No job name, Dockerfile line or dependency
+changed.
+
+- **Facts read from the base, without running it:** the base pinned in `Dockerfile.lab` (`node:26-trixie-slim@sha256:d1bc497d…`,
+  the linux/amd64 manifest `sha256:162e49f4…`, Node 26.15.0, built 2026-12-09 on `debian:trixie-slim`) was fetched layer
+  by layer from `mirror.gcr.io` (Docker Hub refused with its pull limit); every layer's sha256 matched the manifest, and
+  the layers were only listed with `tar -tvzf`, never unpacked or run. It has `libsqlite3-0`, `dpkg`, `libc6` and
+  `libc-bin` installed, and no `sqlite3` program, no `dpkg-dev` and no `dpkg-source`; its only compiled locale is
+  `C.utf8`, with no `locale-archive` and no `/usr/share/i18n` to build another from. Trivy 0.69.3 (`--image-src remote`,
+  offline database) on that manifest lists all three CVEs as HIGH, status `affected`. The final stage only runs
+  `apt-get upgrade` (which never installs a new package) and copies the built app, so the three findings are present and
+  out of reach today, and the check passes on day one.
+- **Environment:** Linux cloud session, Node 26.15.0 and npm 11.21.3.
+- **Executed:** `npm ci`; `npm test` — **295 pass, 0 fail** (271 before this change; 24 tests are in
+  `tests/security/unfixed-base-findings.test.mjs`); `actionlint` 1.7.12 with `shellcheck` 0.12.0 on the `PATH`, on every
+  workflow: no finding; `zizmor` 1.31.1 `--offline` on `.github/workflows`: no finding (1 ignored, 30 suppressed, as
+  before); `bash -n` and `shellcheck` on the script: no finding.
+- **How the test proves it bites:** the script is run with bash against a stand-in `docker` that plays an image whose
+  `PATH` holds only what each case puts there. A clean image passes, and so does a package left only as config files.
+  The `sqlite3` program or package, `dpkg-source` or the `dpkg-dev` package (installed or only unpacked), a yi_US or
+  CP1258 locale in `locale -a`, one named in `LANG`, `LC_ALL` or `LC_CTYPE`, a failing or missing `locale`, no `grep`,
+  no or a failing `dpkg-query`, a missing answer line, a missing `PROBES-DONE` and a container killed after it printed
+  (exit 137) each fail with the image and the right CVE named. Nine copies of the script with one guard broken each let
+  their case through, and two more show the `-` refusal and the `--pull never` switch matter. The placement test fails
+  if the call is removed, commented out, given an `if:`, pointed at another image, or loses `CHECK_PULL_NEVER`.
+- **Run against real images (Docker 29.9.3 in the sandbox):** the script passed on the base pinned here
+  (`node:26-trixie-slim@sha256:d1bc497d…`), on the newer `node:26-trixie-slim@sha256:733cc443…` and on
+  `python:3.15.3-slim-trixie@sha256:b70a7fb3…`, each pulled from `mirror.gcr.io` by digest; on an image built from that
+  base with a planted `sqlite3` and `dpkg-source`, `sqlite3` and `dpkg-dev` marked installed and
+  `LC_CTYPE=vi_VN.CP1258`, it failed with all five findings named; with `/usr/bin/locale` removed it failed with the
+  locale check as `error`; on a missing image it failed with docker's exit 125.
+- **Not executed:** `npm run e2e` (neither the pane nor the API changed); the new step on GitHub (the next manual dry run
+  of `publish-images.yml` is its first run); `docker build` of `Dockerfile.lab` here (the apt mirrors are not reachable
+  from this sandbox), so the check was not run inside the real lab image; hadolint (no Dockerfile changed).
+- **Limits:** the probes look for a program on the `PATH` and for the locales `locale -a` lists; a copy off the `PATH`
+  or a locale loaded from `LOCPATH` would not be seen, and nothing in the image does either today. The pull request's
+  own CI does not build the lab image (`ci.yml` has no image job), so a Dockerfile change is first checked by the next
+  dry run, as the Trivy scan already is.
+
 ## A picture of the tool in the README (2026-12-17)
 
 What changed: `README.md` shows a picture of the pane after a run on the built-in synthetic sample, stored as
