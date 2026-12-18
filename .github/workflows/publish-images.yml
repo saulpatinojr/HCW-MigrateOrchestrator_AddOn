@@ -1,8 +1,8 @@
 # Actions are pinned to full commit SHAs (version in the trailing comment); Dependabot (github-actions ecosystem) proposes updates.
 # AddOn image docker.io/hybridcloudworks/img-mo-lab-addon (program decision 2026-10-09: Docker Hub only, no GHCR).
 # Build context is this repository alone: the upstream packages are release tarballs npm ci fetches by URL and verifies by hash.
-# Order matters: release guard -> build locally -> edition boundary inside the image -> scan -> push. A failing guard, boundary
-# check or scan publishes nothing. The website pins the digest this run prints in lab-host/ansible/group_vars/all.yml
+# Order matters: release guard -> build locally -> edition boundary inside the image -> unfixable-findings check -> scan ->
+# push. A failing guard, boundary check, findings check or scan publishes nothing. The website pins the digest this run prints in lab-host/ansible/group_vars/all.yml
 # (addons[].image_digest); tags are for humans.
 # PUBLISH_CACHE_BUST (this run's id and attempt) reaches the Dockerfile's security-upgrade layer, so a publish run never
 # reuses an older upgrade result; the second build below still reuses the first's layers, since the value is the same.
@@ -108,6 +108,13 @@ jobs:
           done
           docker logs "$cid" 2>&1 | tail -n 20 || true; docker rm -f "$cid" >/dev/null
           test "$ok" = 1 || { echo "::error::/api/health did not answer 200 under the lab host's hardening"; exit 1; }
+      # Three findings in the Debian 13 base have no Debian fix, so the scan below (fixed findings only) never stops on them.
+      # Each needs something the image does not have (the sqlite3 program, dpkg-source, a CP1255 or CP1258 locale); this
+      # step fails if one of those ever appears. The script's header explains each one. CHECK_PULL_NEVER: the image is the
+      # local :scan tag built above, so nothing may be pulled from a registry in its place.
+      - name: Unfixable base-image findings stay out of reach (no sqlite3, no dpkg-source, no CP1255 or CP1258 locale)
+        env: { CHECK_PULL_NEVER: "1" }
+        run: bash scripts/ci/check_unfixed_base_findings.sh "${IMAGE}:scan"
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
