@@ -2,7 +2,7 @@
   "name": "azure-migration-orchestrator",
   "image": "mcr.microsoft.com/devcontainers/typescript-node:26-bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/node:1": { "version": "26.15.0" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "26.15.1" },
     "ghcr.io/devcontainers/features/terraform:1": {},
     "ghcr.io/devcontainers/features/powershell:1": {},
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
