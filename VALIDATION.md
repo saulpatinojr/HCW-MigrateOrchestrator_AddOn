@@ -3,6 +3,27 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Release 0.3.8 prepared: lab image on Node 26.15.1 for CVE-2026-143945 (2026-12-19)
+
+What changed: only the version and the release notes. The base move itself (`node:26-trixie-slim@sha256:733cc443…`,
+Node 26.15.1) merged on 2026-12-18 and is recorded in `CHANGELOG.md`. This change moves the version from 0.3.7 to 0.3.8
+in the root and both workspace `package.json` files, `package-lock.json` (its four `version` fields) and
+`repository.manifest.json`, folds the Unreleased notes into a dated `CHANGELOG.md` section for 0.3.8, names `v0.3.8` in
+`docs/deployment/lab-host.md`, and adds an entry to `docs/whats-new-upstream.md` (with its table's upstream `main` row
+re-read). The upstream packages are untouched (`v0.4.3`, still the newest release).
+
+- **Environment:** Linux cloud session, Node 26.15.0 and npm 11.21.3, no Docker daemon. `engines.node` is `>=26`, so
+  26.15.0 is accepted; the image itself runs Node 26.15.1 from its base.
+- **Executed:** `npm ci` (both upstream tarballs accepted against the lock's hashes; `found 0 vulnerabilities`);
+  `npm test` — **295 pass, 0 fail**; `npm run typecheck` (exit 0); `node scripts/check-release-version.mjs` prints
+  `release version consistent: 0.3.8`; with `--rehearse --ancestor-of origin/main` and with `--tag v0.3.8` it prints
+  `release version consistent: 0.3.8, tag v0.3.8`. The rehearsal ran on the working tree before the commit, while
+  `HEAD` was still `origin/main`. `git ls-remote --tags origin` shows no `v0.3.8` yet.
+- **Checked, read-only:** upstream `git ls-remote --tags` shows `v0.4.3` as the newest tag; upstream `main` is `e82f402`.
+- **Not executed:** a local image build (no Docker daemon; the `publish-images.yml` dry run on the merged commit builds,
+  checks and scans it); a Docker Scout scan of the new image (the website's weekly check does that once the lab host
+  runs `v0.3.8`); `npm run e2e` locally (no pane or API code changed; CI's `e2e` job runs it).
+
 ## Unfixable base-image findings kept out of reach (2026-12-18)
 
 What changed: a new step in `publish-images.yml`'s `build-scan-publish` job (the only job that builds the lab image; it

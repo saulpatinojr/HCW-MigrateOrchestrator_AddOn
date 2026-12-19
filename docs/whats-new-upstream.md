@@ -9,16 +9,16 @@ Read it before you change behaviour, bump the upstream pin or review a `core-upd
 upstream, whether it reaches this edition, and what to run. Add an entry when a change lands upstream that reaches this
 edition (the upstream `CLAUDE.md` asks for the same), newest first, and keep the table below true.
 
-## Current upstream state (checked 2026-10-27; the first six rows re-read 2026-12-16; the sixth row added to on 2026-12-17)
+## Current upstream state (checked 2026-10-27; the first six rows re-read 2026-12-16; the first and sixth rows re-read 2026-12-19)
 
 | Question | Answer |
 |---|---|
-| Upstream `main` | `75db5c7` on 2026-12-16 (upstream pull request [HCW-MigrateOrchestrator_App#169](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/169), a repository-settings change), read 2026-12-16 |
+| Upstream `main` | `e82f402` on 2026-12-18 (upstream pull request [HCW-MigrateOrchestrator_App#173](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/173), the appliance image's move to Node 26.15.1), read 2026-12-19 |
 | Latest upstream release | `v0.4.3`, tagged 2026-11-23, tag commit `56cadb3` (annotated tag). `v0.4.2` was tagged the same day on `38f6f92` and published nothing (the upstream changelog says why) |
 | What this edition pins | `v0.4.3` (adopted by [pull request 99](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/pull/99), which `core-update.yml` opened): `migration-core` and `migration-ui` as release tarballs, by URL in `package.json` and by integrity hash in `package-lock.json` |
 | Drift between pin and latest release | None |
 | Do the pinned hashes match the published assets? | Yes. `npm ci` on 2026-12-16 (and before it on 2026-12-02) downloaded the two `v0.4.3` tarballs and accepted them against the `integrity` entries in `package-lock.json` (`sha512-xGfWNN3d…` for core, `sha512-X7KqSX3w…` for ui); npm refuses a tarball whose hash differs |
-| Unreleased upstream changes that touch the tarballs | Dependency ranges only, read 2026-12-16: `git diff v0.4.3 75db5c7 -- packages rules scripts/assemble-packages.mjs` upstream lists `packages/ui/package.json` (the `@radix-ui/react-dialog` and `@radix-ui/react-tabs` ranges and the development-only `@types/react`, upstream pull requests [#153](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/153), [#164](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/164) and [#166](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/166)) and the two rule-diff report files, which the core tarball does not ship. No source or rule changed. The provenance file (entry of 2026-11-24 below) is merged upstream and arrives with the next release; it does not change the tarballs. **Merged upstream on 2026-12-17, after that diff was read:** the optional "Use the sample" button (entry of 2026-12-17 below) is a source change to `migration-ui`. It is committed on an upstream branch, not merged to upstream `main` and not in any release |
+| Unreleased upstream changes that touch the tarballs | Dependency ranges only, read 2026-12-16: `git diff v0.4.3 75db5c7 -- packages rules scripts/assemble-packages.mjs` upstream lists `packages/ui/package.json` (the `@radix-ui/react-dialog` and `@radix-ui/react-tabs` ranges and the development-only `@types/react`, upstream pull requests [#153](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/153), [#164](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/164) and [#166](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/166)) and the two rule-diff report files, which the core tarball does not ship. No source or rule changed. The provenance file (entry of 2026-11-24 below) is merged upstream and arrives with the next release; it does not change the tarballs. **Merged upstream on 2026-12-17, after that diff was read:** the optional "Use the sample" button (entry of 2026-12-17 below) is a source change to `migration-ui`. Read again on 2026-12-19: it is merged to upstream `main` (upstream commit `5482c95`, pull request [#170](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/170)) and is not in any release; `git diff v0.4.3 e82f402 -- packages rules scripts/assemble-packages.mjs` upstream lists the four `packages/ui/src` files it changes, its test file and the two rule-diff reports |
 | Tags | Upstream has an active ruleset, "Protect release tags", on `v*` tags. It blocks creating, updating and deleting them except for a repository role that can bypass it (the owner's `v0.4.1` tag push reported "Bypassed rule violations"). Before 2026-10-24 the `v0.3.1` tag had been moved once; that release is no longer pinned. The `integrity` hashes in `package-lock.json` would catch a changed file under a pinned tag |
 
 Dates in this file are in US Central time; GitHub shows UTC, so a release can appear a day later there.
@@ -29,6 +29,17 @@ only the rule-diff report files `rules/reports/learn-diff.json` and `rules/repor
 The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of both `package.json` files and, in `migration-ui`, the exact `migration-core` version it depends on (107 files in core and 30 in ui, in both releases). Upstream CI on `main` at `b9fc763` passed (the `ci`, `security` and `scanners` runs).
 
 ## Entries (newest first)
+
+### 2026-12-19: this edition's release 0.3.8 is prepared; upstream is still `v0.4.3`, nothing to adopt
+
+- **Reaches this edition? No upstream change.** `git ls-remote --tags` upstream still shows `v0.4.3` as the newest
+  release, and the pin stays there. The "Use the sample" button (entry of 2026-12-17) is now on upstream `main` but in
+  no release, so the pane does not change.
+- **Why the release:** the lab image moves to `node:26-trixie-slim` with Node 26.15.1, so the lab host can leave
+  `v0.3.7`, which Docker Scout flags for CVE-2026-143945, a critical flaw in Node.js below 26.15.1 (`CHANGELOG.md`,
+  section 0.3.8).
+- **What was run on 2026-12-19:** `npm ci` (which checks both tarballs against their hashes), `npm test` and the release
+  guard's rehearsal; results are in `VALIDATION.md`.
 
 ### 2026-12-17: upstream adds an optional "Use the sample" button for the upload step; merged, not released, nothing to adopt yet
 
