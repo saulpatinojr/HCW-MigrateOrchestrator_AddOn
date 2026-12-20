@@ -31,8 +31,8 @@
     "@hybridcloudworks/migration-ui": "https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/download/v0.4.3/hybridcloudworks-migration-ui-0.4.3.tgz"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "typescript": "^7.0.2"
   }
 }
