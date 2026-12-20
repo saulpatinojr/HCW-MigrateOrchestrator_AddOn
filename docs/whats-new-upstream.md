@@ -30,6 +30,27 @@ The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of bot
 
 ## Entries (newest first)
 
+### 2026-12-20: the App's documentation moves to the HCW documentation site; nothing to adopt
+
+- **What changes upstream:** the owner decided on 2026-12-20 that the App keeps no documentation in its `docs/`
+  folder and that the GitHub wiki is retired. The App's long-form pages (architecture overview, editions, rules and
+  rule coverage, the 19 agents, appliance deployment, release, Docker Hub and npm publishing) and all 35 decision
+  records are now on the HCW documentation site, at [MigrateOrchestrator App](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/). The requirement ledger and
+  traceability matrix, which the App's tests read, move to the App's root `REQUIREMENTS.md`. A new upstream check
+  refuses any documentation file under the App's `docs/`.
+- **The shared ADR log:** it is the site's [decision records](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/) page from now on. A new decision for
+  either repository is written there first, with the next number, 0036; this edition keeps copying the ones that shape
+  it into `docs/adr/`. The copies already here are unchanged; a path such as `docs/release/npm-publishing.md` inside one
+  names the App's old folder.
+- **Reaches this edition? Only as wording, at the next upstream release.** Two strings in the published packages
+  change: the `workspace provider not configured` error in `migration-core` now names `docs/deployment/coder.md` in
+  this repository (it used to name a page the App never had), and a comment in the contracts package now points at
+  this repository's `docs/api/openapi.yaml`. No behaviour, rule, export or type changes. Nothing to run here before
+  `core-update.yml` brings the next release down; then `npm ci` and `npm test` as usual.
+- **Changed here in the same piece of work:** the links in `docs/README.md`, `docs/adr/README.md`,
+  `docs/deployment/appliance.md`, `NOTICE` and `CLAUDE.md` now point at the site. This edition's own `docs/` pages
+  (integration guide, routes, API contract, deployment, runbook, threat model, demo guides) stay where they are for now.
+
 ### 2026-12-20: upstream makes rule paths the same on every operating system; open, not released, nothing to adopt yet
 
 - **What changes upstream:** `@hybridcloudworks/migration-core` keys each rule file by its path inside the rules folder
