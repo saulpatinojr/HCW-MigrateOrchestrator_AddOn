@@ -5,6 +5,7 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **Links to the App's documentation now go to the HCW documentation site** (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/). On 2026-12-20 the owner moved the App's long-form pages and the shared ADR log out of its `docs/` folder; `docs/README.md`, `docs/adr/README.md`, `docs/deployment/appliance.md`, `NOTICE` and `CLAUDE.md` point at the site, and `docs/whats-new-upstream.md` says what that means here. This edition's own `docs/` pages are unchanged.
 - **`docs/whats-new-upstream.md`:** a note on an upstream change still in review (upstream pull request 174: rule paths are written with forward slashes on every operating system). Nothing to adopt yet; it reaches this edition only with the next upstream release, and changes nothing on Linux.
 
 ## 0.3.8 — 2026-12-19: the lab image moves to Node 26.15.1 to close a critical Node.js flaw

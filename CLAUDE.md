@@ -30,4 +30,5 @@ and `@hybridcloudworks/migration-ui`. Nothing here may reach Azure; `tests/secur
   pages. The rule and the files are in that repository's `.claude/CLAUDE.md`, under "A new credential arrives with its register
   row, its test and its reminder". `CLAUDE_CODE_OAUTH_TOKEN`, which `.github/workflows/claude.yml` signs in with, is registered
   there as `gh-claude-code-oauth-token`; it expires a year after the owner makes it.
-- ADRs are recorded upstream (shared numbering); copy edition-relevant ones into `docs/adr/`. Record limitations in `VALIDATION.md`.
+- ADRs share one numbering with the App and are written on the HCW documentation site, https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/ (the
+  website repository's `docs/apps/migrate-orchestrator/decisions/`; next number 0036); copy edition-relevant ones into `docs/adr/`. Record limitations in `VALIDATION.md`.

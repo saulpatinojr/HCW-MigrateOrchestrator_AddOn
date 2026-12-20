@@ -1,8 +1,11 @@
 # Documentation index
 
-This repository documents the web-front edition only. The working plan, requirement ledger, architecture overview, rule
-documentation and the canonical ADR log live upstream in
-[`HCW-MigrateOrchestrator_App/docs`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/tree/main/docs).
+This repository documents the web-front edition only. The upstream App's long-form pages (architecture overview, rule
+documentation, deployment and release guides) and the canonical ADR log shared by both repositories are on the HCW
+documentation site, at [docs.hybridcloudworks.com/apps/migrate-orchestrator](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/) (moved there from the App's
+`docs/` folder on 2026-12-20). The App's working plan and requirement ledger stay in its repository
+([`WORKING-PLAN.md`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/WORKING-PLAN.md),
+[`REQUIREMENTS.md`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/REQUIREMENTS.md)).
 
 | Document | Purpose |
 |---|---|
