@@ -5,6 +5,8 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **`docs/whats-new-upstream.md`:** a note on an upstream change still in review (upstream pull request 174: rule paths are written with forward slashes on every operating system). Nothing to adopt yet; it reaches this edition only with the next upstream release, and changes nothing on Linux.
+
 ## 0.3.8 — 2026-12-19: the lab image moves to Node 26.15.1 to close a critical Node.js flaw
 
 This release exists so the lab host can leave `img-mo-lab-addon:v0.3.7`. Docker Scout (the image scanner the website's

@@ -30,6 +30,20 @@ The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of bot
 
 ## Entries (newest first)
 
+### 2026-12-20: upstream makes rule paths the same on every operating system; open, not released, nothing to adopt yet
+
+- **What changes upstream:** `@hybridcloudworks/migration-core` keys each rule file by its path inside the rules folder
+  (in the rule snapshot and in the rule report). On Windows that path used backslashes (`azure\compute.json`), so the
+  same rules would read as "changed" there. Upstream
+  [pull request 174](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/174) always writes forward
+  slashes (`azure/compute.json`). On Linux, where this edition runs, nothing changes: upstream checked that the rule
+  snapshot (1.1.35) and its checksum stay the same.
+- **The same pull request** also makes upstream's own type check real and requires an execution level in one step of
+  the never-published `azure-execution` package. Neither reaches this edition.
+- **Reaches this edition? Only at the next upstream release, and with no visible change.** The pin stays on `v0.4.3`
+  until `core-update.yml` brings a newer release down. Nothing to run here before then; when that pull request comes,
+  `npm ci` and `npm test` are the checks, as for any release.
+
 ### 2026-12-19: this edition's release 0.3.8 is prepared; upstream is still `v0.4.3`, nothing to adopt
 
 - **Reaches this edition? No upstream change.** `git ls-remote --tags` upstream still shows `v0.4.3` as the newest
