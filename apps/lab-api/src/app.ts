@@ -6,7 +6,7 @@ import { Orchestrator, IngestionError, AGENTS } from "@hybridcloudworks/migratio
 import { loadRules, defaultRulesDir } from "@hybridcloudworks/migration-core/evidence-engine";
 import { API_LIMITS, parseCreateAssessmentRequest, type CreateAssessmentResponse } from "@hybridcloudworks/migration-core/contracts";
 import { createZip } from "@hybridcloudworks/migration-core/artifact-generator";
-import { demoPrincipal, gate } from "@hybridcloudworks/migration-core/authorization";
+import { gate, labPrincipal } from "@hybridcloudworks/migration-core/authorization";
 import { createLogger, type Logger } from "@hybridcloudworks/migration-core/observability";
 import { AssessmentStore } from "./store.js";
 import { workspaceProviderFromEnv, type WorkspaceProvider } from "@hybridcloudworks/migration-core/workspace-provider";
@@ -25,7 +25,7 @@ export interface RateLimitOptions {
   windowMs: number;
 }
 
-export interface DemoApiOptions {
+export interface LabApiOptions {
   /** Exact origins allowed to call the API cross-origin. Empty = same-origin only (the pane is same-origin with its API). */
   allowedOrigins?: string[];
   /** Turnstile secret. When set, POST /api/assessments requires a valid x-turnstile-token. */
@@ -66,13 +66,11 @@ export interface DemoApiOptions {
 
 const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".csv": "text/csv; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2" };
 
-export function createDemoApi(opts: DemoApiOptions = {}): { server: Server; store: AssessmentStore } {
+export function createLabApi(opts: LabApiOptions = {}): { server: Server; store: AssessmentStore } {
   const log = opts.logger ?? createLogger({ app: "lab-api" });
   const ttl = (opts.ttlMinutes ?? API_LIMITS.assessmentTtlMinutes) * 60000;
   const store = new AssessmentStore(ttl);
-  // The engine still names this mode "demo" up to release v0.4.3; the App renames it "lab" in its next release, and
-  // the core-update that adopts it changes these two calls. /api/health already says "lab".
-  const orchestrator = new Orchestrator({ edition: "demo", logger: log, rulesDir: opts.rulesDir, ttlMinutes: ttl / 60000, ingest: { maxRows: API_LIMITS.maxRows, maxBytes: API_LIMITS.maxUploadBytes } });
+  const orchestrator = new Orchestrator({ edition: "lab", logger: log, rulesDir: opts.rulesDir, ttlMinutes: ttl / 60000, ingest: { maxRows: API_LIMITS.maxRows, maxBytes: API_LIMITS.maxUploadBytes } });
   const workspaces = opts.workspaceProvider ?? workspaceProviderFromEnv();
   const stats = { since: new Date().toISOString(), assessments: 0, resources: 0, byType: new Map<string, number>(), byDisposition: new Map<string, number>(), ruleMisses: new Map<string, number>() };
   const rulesForCoverage = loadRules(opts.rulesDir ?? defaultRulesDir());
@@ -152,7 +150,7 @@ export function createDemoApi(opts: DemoApiOptions = {}): { server: Server; stor
         const capabilities = ["assessments", ...(opts.sampleCsvPath ? ["sample-csv"] : []), "bundle-download", ...(workspaces.name !== "disabled" ? ["workspace"] : [])];
         return json(res, 200, { ok: true, id: ADDON_ID, version, edition: "lab", capabilities, asOf: new Date().toISOString(), siteOrigins, turnstile: { required: turnstileRequired, siteKey }, rulesLoaded: true, azureConnectivity: "disabled-by-design", workspace: workspaces.name });
       }
-      if (url.pathname === "/api/agents") return json(res, 200, AGENTS.filter((a) => a.demo).map(({ id, name, purpose }) => ({ id, name, purpose })));
+      if (url.pathname === "/api/agents") return json(res, 200, AGENTS.filter((a) => a.lab).map(({ id, name, purpose }) => ({ id, name, purpose })));
       if (url.pathname === "/api/rules/coverage") {
         const types = [...rulesForCoverage.byType.entries()].sort().map(([, rs]) => { const r = [...rs].sort((a, b) => (b.precedence ?? 10) - (a.precedence ?? 10))[0]; return { resourceType: r.resourceType, ruleId: r.ruleId, version: r.ruleVersion, support: r.support, humanReview: r.humanReviewRequired, reviewDate: r.reviewDate, sources: r.documentationSources.map((d) => d.url) }; });
         return json(res, 200, { snapshot: rulesForCoverage.snapshot.snapshotVersion, checksum: rulesForCoverage.snapshot.checksum, count: types.length, types });
@@ -244,8 +242,8 @@ export function createDemoApi(opts: DemoApiOptions = {}): { server: Server; stor
         return json(res, 200, { assessment: item.assessment, files: Object.keys(item.bundle.files) });
       }
       if (url.pathname.startsWith("/api/execute")) {
-        // The demo edition has no execution surface; prove it through the authorization gate.
-        const decision = gate(demoPrincipal("demo"), "production-deploy", "any");
+        // The lab edition has no execution surface; prove it through the authorization gate.
+        const decision = gate(labPrincipal("lab"), "production-deploy", "any");
         return json(res, 403, { error: { code: "execution_disabled", message: decision.reason } });
       }
       if (url.pathname.startsWith("/api/")) return error(res, 404, "not_found", "unknown API route");

@@ -12,7 +12,7 @@ export interface StoredAssessment {
 }
 
 /**
- * In-memory, TTL-bound store. Uploads are never persisted to disk in the demo (ADR-0011).
+ * In-memory, TTL-bound store. Uploads are never persisted to disk in the lab (ADR-0011).
  * Assessment IDs are unpredictable (UUIDv4) and every operation requires the owner token.
  */
 export class AssessmentStore {

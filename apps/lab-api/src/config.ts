@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { DemoApiOptions } from "./app.js";
+import type { LabApiOptions } from "./app.js";
 
 /** A space- or comma-separated list from the environment, as the host's Caddy configuration writes them. */
 const list = (v: string | undefined, sep: RegExp): string[] => (v ?? "").split(sep).map((s) => s.trim()).filter(Boolean);
@@ -21,7 +21,7 @@ export function positiveInt(env: NodeJS.ProcessEnv, name: string, dflt: number):
 export const MAX_SETTING = 1_000_000_000;
 
 /** Builds the API options from the environment. Throws, with a clear message, on any value that would weaken a bound. */
-export function optionsFromEnv(env: NodeJS.ProcessEnv, repoRoot: string): DemoApiOptions {
+export function optionsFromEnv(env: NodeJS.ProcessEnv, repoRoot: string): LabApiOptions {
   return {
     staticDir: env.AMO_STATIC_DIR ?? join(repoRoot, "apps", "lab-web", "dist"),
     sampleCsvPath: join(repoRoot, "samples", "resources-csv", "sample-resources.csv"),

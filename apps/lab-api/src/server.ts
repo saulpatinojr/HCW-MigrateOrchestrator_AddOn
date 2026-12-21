@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { createDemoApi, ADDON_ID, ADDON_VERSION } from "./app.js";
+import { createLabApi, ADDON_ID, ADDON_VERSION } from "./app.js";
 import { optionsFromEnv } from "./config.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -9,7 +9,7 @@ const port = Number(process.env.PORT ?? 8080);
 
 let server;
 try {
-  ({ server } = createDemoApi(optionsFromEnv(process.env, repoRoot)));
+  ({ server } = createLabApi(optionsFromEnv(process.env, repoRoot)));
 } catch (e) {
   // A configuration that would weaken a bound or leave verification unpassable refuses to start, with the variable named.
   process.stderr.write(`${JSON.stringify({ msg: "lab-api refusing to start", error: (e as Error).message })}\n`);
