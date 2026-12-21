@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { join, extname, normalize, basename } from "node:path";
+import { join, extname, normalize, basename, resolve, sep } from "node:path";
 import { createRequire } from "node:module";
 import { Orchestrator, IngestionError, AGENTS } from "@hybridcloudworks/migration-core/agents";
 import { loadRules, defaultRulesDir } from "@hybridcloudworks/migration-core/evidence-engine";
@@ -234,8 +234,9 @@ export function createLabApi(opts: LabApiOptions = {}): { server: Server; store:
         }
         if (m[3]) {
           const f = decodeURIComponent(m[3]);
-          const content = item.bundle.files[f];
-          if (content === undefined) return error(res, 404, "not_found", "no such file in bundle");
+          // Own keys only: a name such as "constructor" or "__proto__" must not reach Object.prototype.
+          const content = Object.hasOwn(item.bundle.files, f) ? item.bundle.files[f] : undefined;
+          if (typeof content !== "string") return error(res, 404, "not_found", "no such file in bundle");
           res.writeHead(200, { "content-type": MIME[extname(f)] ?? "text/plain; charset=utf-8", ...securityHeaders() });
           return res.end(content);
         }
@@ -290,9 +291,11 @@ function readBody(req: IncomingMessage, limit: number): Promise<Buffer | null> {
 function serveStatic(dir: string | undefined, pathname: string, res: ServerResponse, headers: () => Record<string, string>): void {
   if (!dir) { res.writeHead(404, headers()); return void res.end("not found"); }
   const safe = normalize(pathname).replace(/^(\.\.[/\\])+/, "").replace(/\\/g, "/");
-  let file = join(dir, safe === "/" ? "index.html" : safe);
-  if (!file.startsWith(dir)) { res.writeHead(403, headers()); return void res.end("forbidden"); }
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(dir, "index.html");
+  const root = resolve(dir);
+  let file = join(root, safe === "/" ? "index.html" : safe);
+  // Inside the folder itself, not merely a path that starts with the same letters (a sibling such as dist-old).
+  if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403, headers()); return void res.end("forbidden"); }
+  if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, "index.html");
   if (!existsSync(file)) { res.writeHead(404, headers()); return void res.end("not found"); }
   // index.html (and the SPA fallback) revalidates on every load; Vite's hashed /assets are immutable; anything else is short-lived.
   const cache = basename(file) === "index.html" ? "no-cache" : safe.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=300";
