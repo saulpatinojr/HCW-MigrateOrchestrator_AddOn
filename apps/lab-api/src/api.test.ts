@@ -43,6 +43,16 @@ test("create → read → file → zip → delete lifecycle with owner isolation
   assert.equal((await fetch(`${base}/api/assessments/${body.assessmentId}`, { headers: { "x-owner-token": body.ownerToken } })).status, 404);
 });
 
+test("a bundle file name that is an object property (constructor, __proto__, toString) is 404, and the server keeps answering", async () => {
+  const created = await fetch(`${base}/api/assessments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ csv: sample, fileName: "resources.csv", intent: { destinationRegion: "westus3", sameTenant: true } }) });
+  const body = (await created.json()) as { assessmentId: string; ownerToken: string };
+  for (const name of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+    const r = await fetch(`${base}/api/assessments/${body.assessmentId}/files/${name}`, { headers: { "x-owner-token": body.ownerToken } });
+    assert.equal(r.status, 404, name);
+  }
+  assert.equal((await fetch(`${base}/api/health`)).status, 200);
+});
+
 test("rejects credentials in questionnaire, bad CSV, and oversize bodies; no execution surface", async () => {
   const cred = await fetch(`${base}/api/assessments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ csv: sample, intent: { storageKey: "x" } }) });
   assert.equal(cred.status, 400);
