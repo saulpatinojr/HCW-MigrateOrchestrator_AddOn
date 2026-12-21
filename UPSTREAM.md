@@ -30,6 +30,27 @@ The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of bot
 
 ## Entries (newest first)
 
+### 2026-12-21: this edition's documentation moves to the HCW documentation site; two upstream strings follow it
+
+- **What changes here:** the owner approved on 2026-12-21 moving the AddOns' own documentation to the HCW
+  documentation site, as the App's moved the day before. This edition's long-form pages (site routes, lab-host
+  deployment, the guided lab, the operations runbook, the threat model, the user guide and the output bundle) are now
+  at [MigrateOrchestrator AddOn](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/), and `docs/` is gone.
+  This file moved from `docs/whats-new-upstream.md` to the root as `UPSTREAM.md`; the integration guide moved from
+  `docs/website-integration/integration-guide.md` to the root as `INTEGRATION.md` (the guide-drift workflow reads it);
+  the API contract moved from `docs/api/openapi.yaml` to `apps/lab-api/openapi.yaml`. The copies of the shared decision
+  records that were in `docs/adr/` are deleted: the shared log on the site is the only copy, and this edition stops
+  copying records into its own tree. A new check, `scripts/check-docs-location.mjs` (the App's, adapted), refuses
+  documentation under `docs/` and any `wiki/` folder, and every broken relative link in this repository's Markdown.
+- **What changes upstream, in the same piece of work (not released yet):** the App's `CLAUDE.md` now names this file as
+  `UPSTREAM.md`. Two strings in the published `migration-core` change again: the `workspace provider not configured`
+  error now points at the site's [Guided lab (Coder)](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/coder/)
+  page and names all three settings it needs (`CODER_URL`, `CODER_SESSION_TOKEN` and `CODER_TEMPLATE_ID`; it named only
+  the first two), and the comment in the contracts package points at `apps/lab-api/openapi.yaml`. The App's
+  `REQUIREMENTS.md` rows that named this edition's `docs/` pages now link the site.
+- **Reaches this edition? Only as wording, at the next upstream release.** No behaviour, rule, export or type changes.
+  Nothing to run here before `core-update.yml` brings the next release down; then `npm ci` and `npm test` as usual.
+
 ### 2026-12-20: the App's documentation moves to the HCW documentation site; nothing to adopt
 
 - **What changes upstream:** the owner decided on 2026-12-20 that the App keeps no documentation in its `docs/`

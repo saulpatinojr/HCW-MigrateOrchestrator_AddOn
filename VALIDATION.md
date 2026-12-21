@@ -3,6 +3,31 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Documentation moved to the HCW documentation site (2026-12-21)
+
+What changed: no code, no behaviour, no version. The long-form pages that were in `docs/` (site routes, lab-host
+deployment, the Coder guided lab, the operations runbook, the threat model, the user guide, the output bundle, and the
+`docs/README.md` and `docs/deployment/` index pages, which were folded into the site's index) are now at
+https://docs.hybridcloudworks.com/addons/migrate-orchestrator/ (written in the website repository's
+`docs/addons/migrate-orchestrator/`, in a website pull request of its own). `docs/whats-new-upstream.md` moved to
+`UPSTREAM.md` and `docs/website-integration/integration-guide.md` to `INTEGRATION.md`, both at the root; `docs/api/openapi.yaml`
+to `apps/lab-api/openapi.yaml`; the README screenshot to `.github/assets/`. The eight copies of shared decision records in
+`docs/adr/` (and its README) are deleted, because the shared log on the site is the canonical copy; the two notes only this
+edition's copy of ADR-0028 carried are kept, word for word, on the site's decision-records page for this edition. A new
+check, `scripts/check-docs-location.mjs`, with `tests/end-to-end/docs-location.test.mjs`, refuses prose under `docs/`, any
+`wiki/` folder and broken relative Markdown links.
+
+- **Environment:** Linux cloud session, Node 26.15.0, no Docker daemon.
+- **Executed:** `npm ci` (`found 0 vulnerabilities`); `npm test` — **301 pass, 0 fail** (295 before, plus the six new
+  docs-location tests); `npm run typecheck` (exit 0); `node scripts/check-docs-location.mjs` prints
+  `docs location: no documentation under docs/, no wiki/ folder, every relative Markdown link resolves`. The website's own
+  drift script, run locally against the moved guide (`node scripts/addons/check-guide-drift.mjs --guide INTEGRATION.md
+  --id migration` with the website's catalogue and `group_vars/all.yml`), prints `in step: 13 fields compared`, and the
+  reusable workflow at the commit `guide-drift.yml` pins accepts the `guide-path` input (read with `gh api` from that
+  commit).
+- **Not executed:** `npm run e2e` (no pane or API code changed; only a comment in `apps/lab-api/src/config.ts`); the
+  `guide-drift.yml` run itself, which happens on the pull request.
+
 ## Release 0.3.8 prepared: lab image on Node 26.15.1 for CVE-2026-143945 (2026-12-19)
 
 What changed: only the version and the release notes. The base move itself (`node:26-trixie-slim@sha256:733cc443…`,

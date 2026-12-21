@@ -4,4 +4,4 @@
 
 Required template variables: `demo_api_base_url`. Ephemeral workspace parameters: `assessment_id`, `bundle_token`.
 
-See [`docs/deployment/coder.md`](../../docs/deployment/coder.md) for deployment and verification steps.
+See [Guided lab (Coder)](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/coder/) on the HCW documentation site for deployment and verification steps.

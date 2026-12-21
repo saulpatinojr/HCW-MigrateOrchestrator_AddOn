@@ -7,14 +7,14 @@
     "README.md", "CLAUDE.md", "AGENTS.md", "SECURITY.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "LICENSE", "NOTICE", "CHANGELOG.md", "VALIDATION.md",
     "package.json", "package-lock.json", "tsconfig.base.json", "tsconfig.build.json", "Makefile", ".env.example", ".gitignore", "playwright.config.ts",
     "docker-compose.yml",
-    "docs/website-integration/integration-guide.md", "docs/website-integration/routes.md", "docs/api/openapi.yaml", "docs/deployment/lab-host.md", "docs/deployment/coder.md", "docs/deployment/appliance.md", "docs/security/threat-model.md", "docs/adr/ADR-0028-appliance-upstream-web-front-downstream.md",
-    "docs/assets/migration-sample-result.png",
+    "INTEGRATION.md", "UPSTREAM.md", "apps/lab-api/openapi.yaml",
+    ".github/assets/migration-sample-result.png",
     "samples/resources-csv/sample-resources.csv",
-    "scripts/package-repository.sh", "scripts/package-repository.ps1",
+    "scripts/package-repository.sh", "scripts/package-repository.ps1", "scripts/check-docs-location.mjs",
     ".github/copilot-instructions.md", ".github/workflows/ci.yml", ".github/workflows/core-update.yml", ".github/workflows/publish-images.yml", ".github/workflows/iac-validate.yml",
     "infrastructure/docker/Dockerfile.lab", "infrastructure/coder/template/main.tf",
     "apps/lab-api/src/app.ts", "apps/lab-api/src/server.ts", "apps/lab-web/index.html", "apps/lab-web/src/main.tsx", "apps/lab-web/src/PaneApp.tsx", "apps/lab-web/src/pane.ts",
-    "tests/e2e/lab.spec.ts", "tests/e2e/host-page.html", "tests/e2e/siteverify-mock.mjs", "tests/security/edition-boundary.test.mjs", "tests/contract/openapi-routes.test.mjs"
+    "tests/e2e/lab.spec.ts", "tests/e2e/host-page.html", "tests/e2e/siteverify-mock.mjs", "tests/security/edition-boundary.test.mjs", "tests/contract/openapi-routes.test.mjs", "tests/end-to-end/docs-location.test.mjs"
   ],
   "packageExcludes": [".git/", "node_modules/", "dist/", "dist-sea/", "*.tsbuildinfo", ".local/", ".env", "coverage/", "data/", "*.tfstate", ".terraform/", "*.log", "__pycache__/", "*.pyc", ".DS_Store", "hcw-azmigrateorchestrator-addon.zip"]
 }
