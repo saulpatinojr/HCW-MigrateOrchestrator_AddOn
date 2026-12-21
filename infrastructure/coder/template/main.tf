@@ -93,7 +93,7 @@ resource "coder_agent" "main" {
       cat > "$HCW_ASSESSMENT_DIR/START-HERE.md" <<'MD'
     # Guided migration inspection lab
 
-    1. Read `DEMO-NOT-FOR-PRODUCTION.md`.
+    1. Read `LAB-NOT-FOR-PRODUCTION.md`.
     2. Review `reports/executive-summary.md` and `reports/engineering-assessment.md`.
     3. In `terraform/`: run `terraform init -backend=false && terraform validate` (no cloud access here).
     4. In `scripts/`: read the dry-run scaffolding; nothing here can reach Azure (no credentials in this workspace).

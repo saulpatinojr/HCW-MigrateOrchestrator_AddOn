@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noopLogger } from "@hybridcloudworks/migration-core/observability";
-import { createDemoApi, verifyTurnstile, ADDON_VERSION } from "./app.js";
+import { createLabApi, verifyTurnstile, ADDON_VERSION } from "./app.js";
 
 // Repository root from this file (apps/lab-api/dist/api.test.js); the rules now live inside the published core package.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -16,7 +16,7 @@ mkdirSync(join(staticDir, "assets"));
 writeFileSync(join(staticDir, "index.html"), "<!doctype html><title>Migration assessment</title><div id=root></div>");
 writeFileSync(join(staticDir, "assets", "index-abc123.js"), "console.log(1)");
 const dev = { logger: noopLogger, allowNoTurnstile: true } as const;
-const { server } = createDemoApi({ ...dev, sampleCsvPath: join(root, "samples", "resources-csv", "sample-resources.csv"), staticDir });
+const { server } = createLabApi({ ...dev, sampleCsvPath: join(root, "samples", "resources-csv", "sample-resources.csv"), staticDir });
 await new Promise<void>((r) => server.listen(0, r));
 const port = (server.address() as { port: number }).port;
 const base = `http://127.0.0.1:${port}`;
@@ -33,7 +33,7 @@ test("create → read → file → zip → delete lifecycle with owner isolation
   assert.equal(wrong.status, 404);
   const ok = await fetch(`${base}/api/assessments/${body.assessmentId}`, { headers: { "x-owner-token": body.ownerToken } });
   assert.equal(ok.status, 200);
-  const file = await fetch(`${base}/api/assessments/${body.assessmentId}/files/DEMO-NOT-FOR-PRODUCTION.md`, { headers: { "x-owner-token": body.ownerToken } });
+  const file = await fetch(`${base}/api/assessments/${body.assessmentId}/files/LAB-NOT-FOR-PRODUCTION.md`, { headers: { "x-owner-token": body.ownerToken } });
   assert.equal(file.status, 200);
   const zip = await fetch(`${base}/api/assessments/${body.assessmentId}/bundle.zip`, { headers: { "x-owner-token": body.ownerToken } });
   assert.equal(zip.headers.get("content-type"), "application/zip");
@@ -68,7 +68,7 @@ test("static UI is served with security headers and path traversal is blocked", 
 });
 
 test("CORS: allowed origin gets headers, others do not; preflight 204/403", async () => {
-  const { server: s2 } = createDemoApi({ ...dev, allowedOrigins: ["https://hybridcloudworks.com"] });
+  const { server: s2 } = createLabApi({ ...dev, allowedOrigins: ["https://hybridcloudworks.com"] });
   await new Promise<void>((r) => s2.listen(0, r));
   const b2 = `http://127.0.0.1:${(s2.address() as { port: number }).port}`;
   try {
@@ -84,7 +84,7 @@ test("CORS: allowed origin gets headers, others do not; preflight 204/403", asyn
 test("Turnstile: enforced when a secret is configured, verified via siteverify", async () => {
   const seen: string[] = [];
   const fake = (async (url: string, init?: RequestInit) => { seen.push(String(init?.body)); return new Response(JSON.stringify({ success: String(init?.body).includes("response=good") }), { status: 200 }); }) as unknown as typeof fetch;
-  const { server: s3 } = createDemoApi({ logger: noopLogger, turnstileSecret: "secret", turnstileSiteKey: "1x00000000000000000000AA", fetchImpl: fake });
+  const { server: s3 } = createLabApi({ logger: noopLogger, turnstileSecret: "secret", turnstileSiteKey: "1x00000000000000000000AA", fetchImpl: fake });
   await new Promise<void>((r) => s3.listen(0, r));
   const b3 = `http://127.0.0.1:${(s3.address() as { port: number }).port}`;
   try {
@@ -100,7 +100,7 @@ test("Turnstile: enforced when a secret is configured, verified via siteverify",
 
 test("workspace: disabled provider hides the feature; in-memory provider issues a one-time bundle token", async () => {
   const { InMemoryWorkspaceProvider } = await import("@hybridcloudworks/migration-core/workspace-provider");
-  const { server: s4, store } = createDemoApi({ ...dev, workspaceProvider: new InMemoryWorkspaceProvider(), publicBaseUrl: "https://labs-api.example" });
+  const { server: s4, store } = createLabApi({ ...dev, workspaceProvider: new InMemoryWorkspaceProvider(), publicBaseUrl: "https://labs-api.example" });
   await new Promise<void>((r) => s4.listen(0, r));
   const b4 = `http://127.0.0.1:${(s4.address() as { port: number }).port}`;
   try {
@@ -124,7 +124,7 @@ test("rules coverage is public; stats are opt-in and contain aggregates only", a
   const cov = (await (await fetch(`${base}/api/rules/coverage`)).json()) as { count: number; types: Array<{ resourceType: string; support: object }> };
   assert.ok(cov.count >= 24 && cov.types[0].support);
   assert.equal((await fetch(`${base}/api/stats`)).status, 404);
-  const { server: s5 } = createDemoApi({ ...dev, telemetry: true });
+  const { server: s5 } = createLabApi({ ...dev, telemetry: true });
   await new Promise<void>((r) => s5.listen(0, r));
   const b5 = `http://127.0.0.1:${(s5.address() as { port: number }).port}`;
   try {
@@ -138,7 +138,7 @@ test("rules coverage is public; stats are opt-in and contain aggregates only", a
   } finally { s5.close(); }
 });
 
-const listen = async (o: Parameters<typeof createDemoApi>[0]) => { const api = createDemoApi(o); await new Promise<void>((r) => api.server.listen(0, r)); return { ...api, url: `http://127.0.0.1:${(api.server.address() as { port: number }).port}` }; };
+const listen = async (o: Parameters<typeof createLabApi>[0]) => { const api = createLabApi(o); await new Promise<void>((r) => api.server.listen(0, r)); return { ...api, url: `http://127.0.0.1:${(api.server.address() as { port: number }).port}` }; };
 const post = (b: string, headers: Record<string, string> = {}) => fetch(`${b}/api/assessments`, { method: "POST", headers: { "content-type": "text/csv", ...headers }, body: sample });
 
 test("framing: default frame-ancestors 'none' sends DENY; a configured list drops x-frame-options and lands in the CSP", async () => {
@@ -232,8 +232,8 @@ test("Turnstile fails closed: no secret → 503 turnstile_not_configured unless 
     assert.equal((await fetch(`${closed.url}/api/health`)).status, 200, "health still answers");
   } finally { closed.server.close(); }
   assert.equal((await post(base)).status, 201, "allowNoTurnstile lets local development through");
-  assert.throws(() => createDemoApi({ logger: noopLogger, turnstileSecret: "s" }), /AMO_TURNSTILE_SITE_KEY/);
-  assert.throws(() => createDemoApi({ logger: noopLogger, turnstileSecret: "s", allowNoTurnstile: true }), /AMO_TURNSTILE_SITE_KEY/, "the bypass never covers a secret without its site key");
+  assert.throws(() => createLabApi({ logger: noopLogger, turnstileSecret: "s" }), /AMO_TURNSTILE_SITE_KEY/);
+  assert.throws(() => createLabApi({ logger: noopLogger, turnstileSecret: "s", allowNoTurnstile: true }), /AMO_TURNSTILE_SITE_KEY/, "the bypass never covers a secret without its site key");
 });
 
 test("siteverify is bounded: a stalled verification endpoint yields 403 siteverify-timeout and counts against the concurrency bound", async () => {
