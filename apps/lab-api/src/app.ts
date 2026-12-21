@@ -70,6 +70,8 @@ export function createDemoApi(opts: DemoApiOptions = {}): { server: Server; stor
   const log = opts.logger ?? createLogger({ app: "lab-api" });
   const ttl = (opts.ttlMinutes ?? API_LIMITS.assessmentTtlMinutes) * 60000;
   const store = new AssessmentStore(ttl);
+  // The engine still names this mode "demo" up to release v0.4.3; the App renames it "lab" in its next release, and
+  // the core-update that adopts it changes these two calls. /api/health already says "lab".
   const orchestrator = new Orchestrator({ edition: "demo", logger: log, rulesDir: opts.rulesDir, ttlMinutes: ttl / 60000, ingest: { maxRows: API_LIMITS.maxRows, maxBytes: API_LIMITS.maxUploadBytes } });
   const workspaces = opts.workspaceProvider ?? workspaceProviderFromEnv();
   const stats = { since: new Date().toISOString(), assessments: 0, resources: 0, byType: new Map<string, number>(), byDisposition: new Map<string, number>(), ruleMisses: new Map<string, number>() };
@@ -148,7 +150,7 @@ export function createDemoApi(opts: DemoApiOptions = {}): { server: Server; stor
     try {
       if (url.pathname === "/api/health") {
         const capabilities = ["assessments", ...(opts.sampleCsvPath ? ["sample-csv"] : []), "bundle-download", ...(workspaces.name !== "disabled" ? ["workspace"] : [])];
-        return json(res, 200, { ok: true, id: ADDON_ID, version, edition: "demo", capabilities, asOf: new Date().toISOString(), siteOrigins, turnstile: { required: turnstileRequired, siteKey }, rulesLoaded: true, azureConnectivity: "disabled-by-design", workspace: workspaces.name });
+        return json(res, 200, { ok: true, id: ADDON_ID, version, edition: "lab", capabilities, asOf: new Date().toISOString(), siteOrigins, turnstile: { required: turnstileRequired, siteKey }, rulesLoaded: true, azureConnectivity: "disabled-by-design", workspace: workspaces.name });
       }
       if (url.pathname === "/api/agents") return json(res, 200, AGENTS.filter((a) => a.demo).map(({ id, name, purpose }) => ({ id, name, purpose })));
       if (url.pathname === "/api/rules/coverage") {

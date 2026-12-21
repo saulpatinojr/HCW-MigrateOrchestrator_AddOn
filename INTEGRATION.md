@@ -56,14 +56,14 @@ projects exactly `{ configured, reachable, version, edition, capabilities, asOf 
 What this AddOn answers (flat envelope, [`apps/lab-api/openapi.yaml`](apps/lab-api/openapi.yaml) `AddOnHealth`):
 
 ```json
-{ "ok": true, "id": "migration", "version": "0.3.0", "edition": "demo",
+{ "ok": true, "id": "migration", "version": "0.3.0", "edition": "lab",
   "capabilities": ["assessments", "sample-csv", "bundle-download"], "asOf": "2026-10-10T12:00:00.000Z",
   "siteOrigins": ["https://hybridcloudworks.com", "https://www.hybridcloudworks.com"],
   "turnstile": { "required": true, "siteKey": "0x4AAAAAAA…" },
   "rulesLoaded": true, "azureConnectivity": "disabled-by-design", "workspace": "disabled" }
 ```
 
-`edition` stays `demo` (an upstream constant); the proxy treats it as opaque.
+`edition` is `lab`, the same word the other three lab add-ons report (it said `demo`, the engine's old name for this mode, until 2026-12-21); the proxy treats it as opaque.
 
 ## 3. The frame
 

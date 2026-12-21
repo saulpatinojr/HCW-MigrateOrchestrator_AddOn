@@ -72,7 +72,7 @@ test("response headers carry the configured frame-ancestors, the AddOn identity 
   const index = await request.get(PANE + "/");
   expect(index.headers()["cache-control"]).toBe("no-cache");
   const health = await (await request.get(PANE + "/api/health")).json();
-  expect(health).toMatchObject({ ok: true, id: "migration", edition: "demo", siteOrigins: [HOST], turnstile: { required: true, siteKey: "1x00000000000000000000AA" } });
+  expect(health).toMatchObject({ ok: true, id: "migration", edition: "lab", siteOrigins: [HOST], turnstile: { required: true, siteKey: "1x00000000000000000000AA" } });
 });
 
 test("without a verification token the upload is refused (403) and the explorer shows its error", async ({ page }) => {

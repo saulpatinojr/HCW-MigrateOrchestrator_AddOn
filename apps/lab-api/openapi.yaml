@@ -199,7 +199,7 @@ components:
         ok: { type: boolean }
         id: { type: string, const: migration }
         version: { type: string, description: Semver of the running image (apps/lab-api/package.json) }
-        edition: { type: string, const: demo, description: An upstream constant; the website treats it as opaque }
+        edition: { type: string, const: lab, description: "This editions name, the same word the other lab add-ons report; the website treats it as opaque" }
         capabilities: { type: array, items: { type: string, enum: [assessments, sample-csv, bundle-download, workspace] } }
         asOf: { type: string, format: date-time }
         siteOrigins: { type: array, items: { type: string, format: uri }, description: Site origins the pane posts hcw-addon messages to (AMO_SITE_ORIGINS) }
