@@ -12,6 +12,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/saulpatinojr/HCW-MigrateOrchestrator_AddOn" alt="MIT license"></a>
 </p>
 
+Most migration plans I have seen start as a spreadsheet export and a week of reading. I wanted an architect to see, in
+a few minutes and without signing in anywhere, how each resource in that export would move and why, so I built this
+small edition for the website.
+
 This is the **lab edition** of [MigrateOrchestrator](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App), the
 small version that runs on the Hybrid Cloud Works website at
 [hybridcloudworks.com/tools/migration](https://hybridcloudworks.com/tools/migration). Upload the `resources.csv` the Azure
@@ -49,7 +53,7 @@ get back.
 
 ## Limits
 
-Every number below is enforced in code, not just written down.
+Every number below is enforced in code.
 
 | | Limit | What happens past it |
 |:--:|---|---|
