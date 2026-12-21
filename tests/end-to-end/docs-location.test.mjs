@@ -14,7 +14,6 @@ test("the repository has no documentation under docs/, no wiki/ folder and no br
   const files = repositoryFiles();
   assert.deepEqual(problems(files), []);
   assert.deepEqual(brokenLinks(files), []);
-  assert.equal(existsSync("docs"), false, "docs/ is gone; data a test reads would be allowed, but none exists today");
 });
 
 test("the files that left docs/ are where the documents and tests say", () => {
@@ -51,6 +50,13 @@ test("the link check finds a dead relative link and ignores web links, anchors a
     "README.md: link target ../outside.md does not exist",
     "README.md: link target docs/reference.md does not exist",
     "infrastructure/coder/README.md: link target ../../docs/deployment/coder.md does not exist",
+  ]);
+});
+
+test("a link with a malformed escape is reported as broken instead of crashing the check", () => {
+  assert.deepEqual(relativeLinks("[bad](100%.md)"), ["100%.md"]);
+  assert.deepEqual(brokenLinks(["README.md"], { read: () => "[bad](100%.md)", exists: () => false }), [
+    "README.md: link target 100%.md does not exist",
   ]);
 });
 

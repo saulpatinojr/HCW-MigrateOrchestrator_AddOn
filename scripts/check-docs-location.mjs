@@ -44,11 +44,20 @@ export function problems(paths) {
   return out;
 }
 
+/** decodeURI, but a malformed escape such as a lone % is kept as written, so it is reported as a broken link instead of throwing. */
+function safeDecode(target) {
+  try {
+    return decodeURI(target);
+  } catch {
+    return target;
+  }
+}
+
 /** The relative link targets in a Markdown text, without the ones inside fenced code blocks or inline code. */
 export function relativeLinks(text) {
   const prose = text.replace(FENCE, "").replace(/`[^`\n]*`/g, "");
   const targets = [...prose.matchAll(INLINE_LINK), ...prose.matchAll(REFERENCE_LINK)].map((m) => m[1]);
-  return targets.filter((t) => !/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(t)).map((t) => decodeURI(t.split("#")[0].split("?")[0])).filter(Boolean);
+  return targets.filter((t) => !/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(t)).map((t) => safeDecode(t.split("#")[0].split("?")[0])).filter(Boolean);
 }
 
 /**
