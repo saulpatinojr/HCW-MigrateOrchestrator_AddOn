@@ -1,5 +1,5 @@
 # Local development only: the lab API serving the pane, with the same container hardening the lab host applies.
-# Hosting is the website repository's `addons` Ansible role (docs/deployment/lab-host.md); this file is never deployed.
+# Hosting is the website repository's `addons` Ansible role (https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/); this file is never deployed.
 # `docker compose up --build` then open http://127.0.0.1:8080/ (the pane, framed by nothing, so frame-ancestors is 'self').
 services:
   lab-api:

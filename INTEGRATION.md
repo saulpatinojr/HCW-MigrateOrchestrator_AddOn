@@ -1,10 +1,15 @@
 # Integrating the migration AddOn into hybridcloudworks.com
 
+*This guide was `docs/website-integration/integration-guide.md` until 2026-12-21. It stays in the repository, at the root, because
+`.github/workflows/guide-drift.yml` compares the catalogue row in section 1 with the website's every week; the rest of this
+edition's documentation is on the HCW documentation site, at
+[MigrateOrchestrator AddOn](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/).*
+
 The site frames this AddOn as a **sandboxed pane** at `/tools/migration` (HCW AddOn Integration Standard; upstream ADR-0030,
-[`docs/adr/ADR-0030-web-front-edition-runs-as-a-site-pane.md`](../adr/ADR-0030-web-front-edition-runs-as-a-site-pane.md)). Nothing from this repository is installed into the site: the site holds one catalogue row, one status read and
+[ADR-0030 on the documentation site](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0030-web-front-edition-runs-as-a-site-pane/)). Nothing from this repository is installed into the site: the site holds one catalogue row, one status read and
 one iframe. The AddOn serves its own pane app (`apps/lab-web`, built into `dist/`) and its API from one origin,
 `https://migration.lab.hybridcloudworks.com`, hosted by the website repository's `addons` Ansible role on the lab host
-(`docs/deployment/lab-host.md`).
+([Lab host deployment](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/) on the documentation site).
 
 | Fact | Value |
 |---|---|
@@ -48,7 +53,7 @@ projects exactly `{ configured, reachable, version, edition, capabilities, asOf 
 `ok: true`. The page mounts the frame only when both are true; otherwise it shows the one sentence
 **"This tool isn't available right now."**
 
-What this AddOn answers (flat envelope, `docs/api/openapi.yaml` `AddOnHealth`):
+What this AddOn answers (flat envelope, [`apps/lab-api/openapi.yaml`](apps/lab-api/openapi.yaml) `AddOnHealth`):
 
 ```json
 { "ok": true, "id": "migration", "version": "0.3.0", "edition": "demo",

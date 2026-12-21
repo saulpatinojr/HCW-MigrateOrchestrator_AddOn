@@ -33,7 +33,7 @@ export function optionsFromEnv(env: NodeJS.ProcessEnv, repoRoot: string): DemoAp
     siteverifyUrl: env.AMO_TURNSTILE_SITEVERIFY_URL || undefined,
     publicBaseUrl: env.AMO_PUBLIC_BASE_URL,
     telemetry: env.AMO_TELEMETRY === "1",
-    // Pane contract (docs/website-integration/integration-guide.md): space-separated lists.
+    // Pane contract (INTEGRATION.md): space-separated lists.
     frameAncestors: list(env.AMO_FRAME_ANCESTORS, /\s+/),
     siteOrigins: list(env.AMO_SITE_ORIGINS, /\s+/),
     trustProxy: env.AMO_TRUST_PROXY === "1",

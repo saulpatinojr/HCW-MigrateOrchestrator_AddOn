@@ -19,7 +19,7 @@
 #
 # Login is the Docker OIDC connection, never a long-lived token: docker/login-action v4.5.0+ with no password, registry
 # docker.io and DOCKERHUB_OIDC_CONNECTIONID set exchanges a GitHub ID token at identity.docker.com for a short-lived Docker
-# access token. The repository variables DOCKERHUB_ENABLED and DOCKERHUB_CONNECTION are owner steps (docs/deployment/lab-host.md);
+# access token. The repository variables DOCKERHUB_ENABLED and DOCKERHUB_CONNECTION are owner steps (https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/);
 # until they are set a tag run builds, checks and scans but pushes nothing, and the website catalogue row stays `coming`.
 name: publish-images
 on:
@@ -58,10 +58,10 @@ jobs:
           set -euo pipefail
           # The event is checked too: a manual run started on an existing tag ref has GITHUB_REF=refs/tags/v…, and must not re-push it.
           if [ "${GITHUB_EVENT_NAME}" != "push" ] || [[ "${GITHUB_REF}" != refs/tags/v* ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; echo "::notice::${GITHUB_EVENT_NAME} on ${GITHUB_REF} is not a v* tag: built and scanned, not pushed (only a pushed v* tag publishes; the Docker connection only trusts tags)"; exit 0; fi
-          if [ "$ENABLED" != "true" ]; then echo "push=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCKERHUB_ENABLED is not 'true': built and scanned, not pushed (docs/deployment/lab-host.md, step 2)"; exit 0; fi
+          if [ "$ENABLED" != "true" ]; then echo "push=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCKERHUB_ENABLED is not 'true': built and scanned, not pushed (https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/, step 2)"; exit 0; fi
           uuid='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
           if [[ ! "$CONNECTION" =~ $uuid ]]; then
-            echo "::error::DOCKERHUB_ENABLED is true, but the repository variable DOCKERHUB_CONNECTION is not an OIDC connection ID (a UUID, copied from the connection in Docker Home). See docs/deployment/lab-host.md."
+            echo "::error::DOCKERHUB_ENABLED is true, but the repository variable DOCKERHUB_CONNECTION is not an OIDC connection ID (a UUID, copied from the connection in Docker Home). See https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/"
             exit 1
           fi
           echo "push=true" >> "$GITHUB_OUTPUT"

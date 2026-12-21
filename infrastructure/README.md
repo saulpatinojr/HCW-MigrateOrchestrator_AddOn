@@ -8,4 +8,4 @@
 
 The deployment is the website repository's: its `lab-host/ansible/roles/addons` role runs this image as the container
 `hcw-addon-migration` on `127.0.0.1:18081` behind the host's Caddy at `migration.lab.hybridcloudworks.com`, with the
-environment and hardening in `docs/deployment/lab-host.md`. This repository ships the image and the env contract only.
+environment and hardening on the documentation site, https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/. This repository ships the image and the env contract only.

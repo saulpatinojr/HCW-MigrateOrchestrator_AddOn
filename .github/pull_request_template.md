@@ -4,7 +4,7 @@
 
 ## Upstream (if the change comes from, or reaches, HCW-MigrateOrchestrator_App)
 
-- [ ] `docs/whats-new-upstream.md` has an entry for this change — or not applicable
+- [ ] `UPSTREAM.md` has an entry for this change — or not applicable
 - [ ] The upstream packages are still pinned to one release tag, by URL and integrity hash (no hand edits to `main` or two tags) — or not applicable
 
 ## Verification
