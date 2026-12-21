@@ -30,6 +30,22 @@ The extracted `v0.4.0` and `v0.4.1` tarballs differ only in the `version` of bot
 
 ## Entries (newest first)
 
+### 2026-12-21: this edition reports `lab`, and the engine's `demo` mode is being renamed `lab` upstream
+
+- **What changes here now:** `/api/health` answers `"edition": "lab"` (it said `"demo"`), the start-up log line says the
+  same, and `apps/lab-api/openapi.yaml`, `INTEGRATION.md`, the README and both tests follow. The owner's word: "there is
+  no demo, should be lab". The other three lab add-ons already report `lab`, and the website treats the value as opaque.
+- **Upstream, not released yet:** the App renames the engine's non-enterprise edition from `demo` to `lab` (the
+  `Edition` type, the banners, the bundle's not-for-production file). It keeps `"demo"` as a deprecated input for one
+  release, so the core-update that adopts it compiles unchanged; that pull request should still change
+  `new Orchestrator({ edition: "demo" })` and `demoPrincipal("demo")` in `apps/lab-api/src/app.ts` to the new names, and
+  any test that names the old bundle file or banner text.
+- **Also in the next upstream release:** the `workspace provider not configured` message points at this edition's
+  guided-lab page on the documentation site (upstream pull request
+  [#182](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/pull/182)); the entry of 2026-12-20 below named
+  `docs/deployment/coder.md`, which no longer exists here. Until that release, the installed `v0.4.3` package still names
+  the old path.
+
 ### 2026-12-21: this edition's documentation moves to the HCW documentation site; two upstream strings follow it
 
 - **What changes here:** the owner approved on 2026-12-21 moving the AddOns' own documentation to the HCW

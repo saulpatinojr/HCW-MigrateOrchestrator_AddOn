@@ -167,7 +167,7 @@ test("health is the flat AddOn envelope and x-addon-* headers ride on JSON, stat
     const r = await fetch(`${s.url}/api/health`);
     const h = (await r.json()) as Record<string, unknown>;
     assert.deepEqual(Object.keys(h).sort(), ["asOf", "azureConnectivity", "capabilities", "edition", "id", "ok", "rulesLoaded", "siteOrigins", "turnstile", "version", "workspace"]);
-    assert.equal(h.ok, true); assert.equal(h.id, "migration"); assert.equal(h.version, "9.9.9"); assert.equal(h.edition, "demo");
+    assert.equal(h.ok, true); assert.equal(h.id, "migration"); assert.equal(h.version, "9.9.9"); assert.equal(h.edition, "lab");
     assert.deepEqual(h.capabilities, ["assessments", "sample-csv", "bundle-download"]);
     assert.deepEqual(h.siteOrigins, ["https://hybridcloudworks.com", "https://www.hybridcloudworks.com"]);
     assert.deepEqual(h.turnstile, { required: false, siteKey: null });

@@ -29,7 +29,7 @@ only wants to see whether the answers are any good. The lab edition answers that
 no sign-in, nothing installed, and nothing it could do to an Azure estate even if it tried.
 
 - **It reads only the CSV you give it.** It never asks for credentials and has no code that can reach Azure.
-- **It cannot execute anything.** The engine runs as the `demo` edition, whose highest level is planning; the approval
+- **It cannot execute anything.** The engine runs in its lab edition, whose highest level is planning; the approval
   gate refuses every Azure operation for it.
 - **It forgets.** Inventories are held in memory only, and expire after two hours or when you press
   **Delete my data now**.
@@ -76,7 +76,7 @@ switch a limit off ([`apps/lab-api/src/config.ts`](apps/lab-api/src/config.ts)).
 | The lab edition does | It never does |
 |---|---|
 | Parse an uploaded CSV in memory | Hold an Azure credential, token or key |
-| Run the App's engine, rules and agents as the `demo` edition | Import the App's Azure clients (`azure-auth`, `azure-arm`, `azure-execution`); they are not in the published packages |
+| Run the App's engine, rules and agents in its lab edition | Import the App's Azure clients (`azure-auth`, `azure-arm`, `azure-execution`); they are not in the published packages |
 | Answer only the exact origins it is configured for (CORS) | Allow itself to be framed by any page not listed in its `frame-ancestors` setting (default: none) |
 | Accept anonymous uploads only after human verification | Accept an upload when verification is not configured: it answers `503` and fails closed |
 | Return an assessment only to the browser holding its owner token | Show one person's assessment to another: tokens are stored hashed, compared in constant time, and a wrong one gets `404` |

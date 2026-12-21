@@ -15,5 +15,5 @@ try {
   process.stderr.write(`${JSON.stringify({ msg: "lab-api refusing to start", error: (e as Error).message })}\n`);
   process.exit(1);
 }
-server.listen(port, () => process.stderr.write(`{"msg":"lab-api listening","port":${port},"edition":"demo","id":"${ADDON_ID}","version":"${ADDON_VERSION}"}\n`));
+server.listen(port, () => process.stderr.write(`{"msg":"lab-api listening","port":${port},"edition":"lab","id":"${ADDON_ID}","version":"${ADDON_VERSION}"}\n`));
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => server.close(() => process.exit(0)));
