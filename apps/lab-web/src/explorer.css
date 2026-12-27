@@ -78,8 +78,7 @@ main [role='alert'] {
 }
 
 /* ---------- Things to press and fill in ---------- */
-button.border,
-button.secondary {
+button.border {
   background: var(--soft);
   color: var(--on-soft);
 }
