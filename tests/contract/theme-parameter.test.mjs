@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 /**
  * The site frames the pane as `<origin>/?theme=dark|light` (integration standard, section 8). The pane must honour exactly
- * those two values and ignore everything else, set it before the stylesheet can paint, and carry matching token blocks.
+ * those two values and ignore everything else, set it before the stylesheet can paint, and have a dark and a light value for every color.
  */
 const script = readFileSync("apps/lab-web/public/theme-init.js", "utf8");
 
@@ -33,16 +33,14 @@ test("index.html loads theme-init.js as a classic script in <head>, before the p
   assert.ok(html.indexOf("/theme-init.js") < html.indexOf("/src/main.tsx"));
 });
 
-test("styles.css carries a token block for each theme and the dark values match the media query", () => {
+test("every color is a light and dark pair, and the forced theme only switches color-scheme", () => {
   const css = readFileSync("apps/lab-web/src/styles.css", "utf8");
-  const tokens = (block) => [...block.matchAll(/(--[a-z-]+):\s*([^;]+);/g)].map((m) => `${m[1]}:${m[2].trim()}`).filter((t) => !t.startsWith("--font") && !t.startsWith("--accent")).sort();
+  assert.match(css, /:root\[data-theme="dark"\] \{ color-scheme: dark; \}/);
+  assert.match(css, /:root\[data-theme="light"\] \{ color-scheme: light; \}/);
 
-  const media = css.match(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/)?.[1];
-  const dark = css.match(/:root\[data-theme="dark"\] \{([^}]*)\}/)?.[1];
-  const light = css.match(/:root\[data-theme="light"\] \{([^}]*)\}/)?.[1];
-  const base = css.match(/^:root \{([^}]*)\}/m)?.[1];
-  assert.ok(media && dark && light && base, "all four token blocks exist");
-
-  assert.deepEqual(tokens(dark), tokens(media), "forced dark repeats the device-dark values");
-  assert.deepEqual(tokens(light), tokens(base), "forced light repeats the base values");
+  // A color that is not a pair would stay the same in both themes. Shadows, sizes and fonts are not colors.
+  const theme = readFileSync("apps/lab-web/src/theme.css", "utf8");
+  const colors = [...theme.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].filter(([, name, value]) => value.includes("#") || value.includes("light-dark(") || /^(rgb|hsl)/.test(value) && name !== "--shadow");
+  assert.ok(colors.length > 20, "theme.css carries the colors");
+  for (const [, name, value] of colors) assert.match(value, /^light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\)$/, name);
 });

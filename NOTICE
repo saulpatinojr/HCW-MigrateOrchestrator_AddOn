@@ -21,8 +21,10 @@ public Microsoft Learn documentation, cited per rule with retrieval dates. Micro
 trademarks of Microsoft Corporation. This project is not affiliated with or endorsed by Microsoft. Generated Terraform,
 scripts and runbooks are illustrative and not production-approved.
 
-The pane's theme tokens (apps/lab-web/src/styles.css) are copied from the hybridcloudworks.com website repository
-(HCW-HybridCloudWorks, frontend/src/index.css), read on 2026-10-10. The pane does not load the site's fonts.
+The pane's design files (apps/lab-web/src/theme.css, suite.css and explorer.css) and logo (apps/lab-web/public/logo.svg)
+are Hybrid Cloud Works' own, shared by the HCW apps. The pane serves the Figtree font (apps/lab-web/src/figtree.woff2),
+Copyright 2022 The Figtree Project Authors, under the SIL Open Font License 1.1; its full text is in
+apps/lab-web/public/figtree-OFL.txt and is served with the pane.
 
 The .github/ GitHub Copilot Code Reviewer pack is the owner's own prior work; its validation report is on the HCW
 documentation site, https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/review-pack-validation-report/.
