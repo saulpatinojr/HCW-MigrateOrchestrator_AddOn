@@ -1,87 +1,19 @@
 @import "tailwindcss";
+@import "./theme.css";
+@import "./suite.css";
+@import "./explorer.css";
 @source "../../../node_modules/@hybridcloudworks/migration-ui/dist";
 
 /*
- * HCW theme tokens, copied from HCW-HybridCloudWorks/frontend/src/index.css (`:root` and `.dark` under `@layer base`,
- * read 2026-10-10) so the pane matches the site that frames it. The site switches with a `.dark` class and tells the pane
- * its theme once, as `?theme=dark|light` on the frame address (public/theme-init.js); without it the pane follows `prefers-color-scheme`.
- * Fonts: the site's display faces (Goldman, Turret Road) are self-hosted there and not loaded here (CSP `font-src` is
- * `default-src 'self'`); the names stay first in the stacks so a visitor with them installed sees the same faces.
+ * The HCW app look: theme.css (colors, font, corners) and suite.css (the parts) are the same files in every HCW app, and
+ * explorer.css fits them to the explorer's parts.
+ *
+ * The site that frames the pane tells it its theme once, as `?theme=dark|light` on the frame address (public/theme-init.js
+ * sets it on the document as `data-theme`, ahead of this stylesheet, so there is no flash); it wins over the device setting.
+ * Without it the pane follows the device. Every color in theme.css is a `light-dark()` pair, so `color-scheme` is all it takes.
  */
-:root {
-  --background: 0 0% 100%;
-  --foreground: 222 20% 12%;
-  --card: 0 0% 100%;
-  --primary: 222 20% 12%;
-  --primary-foreground: 0 0% 100%;
-  --muted: 210 20% 96%;
-  --muted-foreground: 220 12% 38%;
-  --border: 220 14% 95%;
-  --ring: 222 20% 18%;
-  --accent: 217 91% 50%; /* --hcw-accent #137fec */
-  --font-display: "Goldman", "Turret Road", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: 240 9% 4%;
-    --foreground: 0 0% 100%;
-    --card: 240 6% 7%;
-    --primary: 0 0% 100%;
-    --primary-foreground: 222 20% 12%;
-    --muted: 240 6% 11%;
-    --muted-foreground: 215 16% 80%;
-    --border: 240 6% 15%;
-    --ring: 240 6% 18%;
-  }
-}
-/*
- * `?theme=dark|light` (set on the document as `data-theme` by public/theme-init.js, a classic script ahead of this stylesheet, so there is no flash) wins over the
- * device setting. The dark values repeat the media query above because CSS cannot share a declaration block between a
- * media query and an attribute selector; change both together (tests/contract/theme-parameter.test.mjs checks they match).
- */
-:root[data-theme="dark"] {
-  --background: 240 9% 4%;
-  --foreground: 0 0% 100%;
-  --card: 240 6% 7%;
-  --primary: 0 0% 100%;
-  --primary-foreground: 222 20% 12%;
-  --muted: 240 6% 11%;
-  --muted-foreground: 215 16% 80%;
-  --border: 240 6% 15%;
-  --ring: 240 6% 18%;
-  color-scheme: dark;
-}
-:root[data-theme="light"] {
-  --background: 0 0% 100%;
-  --foreground: 222 20% 12%;
-  --card: 0 0% 100%;
-  --primary: 222 20% 12%;
-  --primary-foreground: 0 0% 100%;
-  --muted: 210 20% 96%;
-  --muted-foreground: 220 12% 38%;
-  --border: 220 14% 95%;
-  --ring: 222 20% 18%;
-  color-scheme: light;
-}
-
-@theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-border: hsl(var(--border));
-  --color-accent: hsl(var(--accent));
-  --font-display: var(--font-display);
-}
-
-html, body { background: hsl(var(--background)); color: hsl(var(--foreground)); min-height: 100%; }
-h1, h2, h3 { font-family: var(--font-display); }
-code, pre { font-family: var(--font-mono); }
-a { color: hsl(var(--accent)); }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

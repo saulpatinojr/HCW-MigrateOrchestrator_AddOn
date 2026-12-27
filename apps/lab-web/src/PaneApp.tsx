@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Places } from "./Places.js";
 import { reportPaneState, requestNavigate, setSiteOrigins } from "./pane.js";
 import { TurnstileWidget } from "./turnstile.js";
 
@@ -23,10 +24,26 @@ function TurnstileSlot({ widget }: { widget: TurnstileWidget }) {
   return <div ref={ref} className="min-h-16" aria-label="Human verification" />;
 }
 
+function Header() {
+  return (
+    <header className="bar mb-6">
+      <div className="brand">
+        <img src="/logo.svg" alt="Hybrid Cloud Works" width={56} height={56} />
+        <div>
+          <h1>MigrateOrchestrator</h1>
+          <span className="badge">Azure migration assessment</span>
+          <span className="badge">Not production</span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function PaneApp() {
   const [health, setHealth] = useState<Health | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const widget = useRef<TurnstileWidget | null>(null);
+  const explorer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,33 +76,38 @@ export function PaneApp() {
 
   if (unavailable) {
     return (
-      <main className="mx-auto max-w-3xl p-6" role="status">
-        <p className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))] p-4 text-sm">{UNAVAILABLE_SENTENCE}</p>
+      <main>
+        <Header />
+        <p className="notice" role="status">{UNAVAILABLE_SENTENCE}</p>
       </main>
     );
   }
   if (!health) {
     return (
-      <main className="mx-auto max-w-5xl p-6" role="status" aria-live="polite">
-        <p className="text-sm text-[hsl(var(--muted-foreground))]">Loading the assessment…</p>
+      <main>
+        <Header />
+        <p className="small" role="status" aria-live="polite">Loading the assessment…</p>
       </main>
     );
   }
   return (
-    <main className="mx-auto max-w-5xl p-4 sm:p-6" data-addon="migration" data-addon-version={health.version}>
-      <p className="mb-4 text-xs uppercase tracking-wide text-[hsl(var(--muted-foreground))]">Azure migration assessment · not production</p>
-      <Suspense fallback={<p role="status" aria-live="polite" className="text-sm text-[hsl(var(--muted-foreground))]">Loading the assessment…</p>}>
-        <MigrationExplorer
-          apiBaseUrl=""
-          partners={false}
-          contactPath={CONTACT_PATH}
-          onNavigate={requestNavigate}
-          fetchImpl={fetchImpl}
-          turnstile={widget.current ? <TurnstileSlot widget={widget.current} /> : undefined}
-          getTurnstileToken={widget.current ? widget.current.getToken : undefined}
-        />
-        <Mounted />
-      </Suspense>
+    <main data-addon="migration" data-addon-version={health.version}>
+      <Header />
+      <Places root={explorer} />
+      <div ref={explorer}>
+        <Suspense fallback={<p role="status" aria-live="polite" className="small">Loading the assessment…</p>}>
+          <MigrationExplorer
+            apiBaseUrl=""
+            partners={false}
+            contactPath={CONTACT_PATH}
+            onNavigate={requestNavigate}
+            fetchImpl={fetchImpl}
+            turnstile={widget.current ? <TurnstileSlot widget={widget.current} /> : undefined}
+            getTurnstileToken={widget.current ? widget.current.getToken : undefined}
+          />
+          <Mounted />
+        </Suspense>
+      </div>
     </main>
   );
 }
