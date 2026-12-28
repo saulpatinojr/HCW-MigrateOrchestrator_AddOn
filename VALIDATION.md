@@ -3,6 +3,17 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Release 0.4.0 prepared: the new HCW app look (2026-12-28)
+
+What changed: only the version and the release notes. The version moves from 0.3.8 to 0.4.0 in the root and both workspace
+`package.json` files, `package-lock.json` (its four `version` fields) and `repository.manifest.json`, and the Unreleased notes
+become the dated 0.4.0 section of `CHANGELOG.md`. The upstream packages stay on `v0.4.4`, the newest release.
+
+- **Environment:** Linux cloud session, Node 26.15.1, no Docker daemon.
+- **Executed:** `npm ci`; `npm test` (**303 pass, 0 fail**); `npm run typecheck` (exit 0); `node scripts/check-docs-location.mjs`;
+  `node scripts/check-release-version.mjs --rehearse` prints `release version consistent: 0.4.0, tag v0.4.0`.
+- **Not executed:** `npm run e2e` and the image build, which the pull request's own jobs and the `publish-images.yml` dry run do.
+
 ## Documentation moved to the HCW documentation site (2026-12-21)
 
 What changed: no code, no behaviour, no version. The long-form pages that were in `docs/` (site routes, lab-host
