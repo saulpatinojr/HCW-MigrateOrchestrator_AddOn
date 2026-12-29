@@ -1,12 +1,12 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="MigrateOrchestrator lab edition by Hybrid Cloud Works: upload an inventory CSV and see how each resource moves, with no sign-in and no Azure connection, by design. The art shows resources moving from a source estate to a destination in three waves, with one left for validation." width="100%">
+  <img src=".github/assets/banner.svg" alt="MigrateOrchestrator lab edition banner in the app's own pink: the Hybrid Cloud Works logo and name, a 'Lab edition' pill, the product name and the words 'Upload an inventory CSV and see how each resource moves. No sign-in, no Azure connection, by design', beside resources moving from a source estate to a destination, with one left for validation. It has a light and a dark version." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/workflows/ci.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/workflows/ci.yml/badge.svg" alt="ci workflow status"></a>
   <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/workflows/security.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/workflows/security.yml/badge.svg" alt="security workflow status"></a>
   <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/workflows/core-update.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/workflows/core-update.yml/badge.svg" alt="core-update workflow status"></a>
-  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/tag/v0.4.3"><img src="https://img.shields.io/badge/engine-App%20v0.4.3-8B5CF6?logo=github" alt="engine pinned to the App's v0.4.3 release"></a>
+  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/tag/v0.4.4"><img src="https://img.shields.io/badge/engine-App%20v0.4.4-8C3458?logo=github" alt="engine pinned to the App's v0.4.4 release"></a>
   <a href="https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0029-node-26-runtime-floor/"><img src="https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white" alt="Node 26 or newer"></a>
   <a href="https://hub.docker.com/r/hybridcloudworks/img-mo-lab-addon"><img src="https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--mo--lab--addon-2496ED?logo=docker&logoColor=white" alt="lab image on Docker Hub"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/saulpatinojr/HCW-MigrateOrchestrator_AddOn" alt="MIT license"></a>
@@ -105,7 +105,7 @@ flowchart LR
 
 The engine, rules and UI components are not written here. They are the App's two packages,
 `@hybridcloudworks/migration-core` and `@hybridcloudworks/migration-ui`, installed from the tarballs attached to one App
-release. [`package.json`](package.json) names both by URL (today `v0.4.3`) and `package-lock.json` carries their
+release. [`package.json`](package.json) names both by URL (today `v0.4.4`) and `package-lock.json` carries their
 integrity hashes, so `npm ci` refuses a tarball that changed. A new App release arrives through
 [`core-update.yml`](.github/workflows/core-update.yml): every six hours it checks for a newer release, installs it, runs
 this repository's unit tests and browser tests against it with no secrets present, and opens a pull request that moves

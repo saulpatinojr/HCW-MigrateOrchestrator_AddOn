@@ -5,6 +5,8 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **The README pictures have the new HCW app look.** The banner (`.github/assets/banner.svg`) is redrawn in MigrateOrchestrator's own pink, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark setting. The sample-result picture shows today's pane with the same built-in sample and the same numbers as before. The banner's description and the badge colors follow. The README also names the engine it runs today, `v0.4.4` (it still said `v0.4.3`). No behavior changes.
+
 ## 0.4.0 — 2026-12-28: the new HCW app look, and a fix that keeps the lab running
 
 The pane gets the look that the Hybrid Cloud Works website and every HCW app now share: the Raincloud logo, MigrateOrchestrator's
