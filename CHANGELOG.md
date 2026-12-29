@@ -5,6 +5,7 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **The logo file no longer carries an embedded file-credential record.** `apps/lab-web/public/logo.svg` held a C2PA record that the tool that saved it had added. Only that metadata is gone: the drawing is the same, and the file goes from 8.3 KB to 0.6 KB. No behavior changes.
 - **The README pictures have the new HCW app look.** The banner (`.github/assets/banner.svg`) is redrawn in MigrateOrchestrator's own pink, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark setting. The sample-result picture shows today's pane with the same built-in sample and the same numbers as before. The banner's description and the badge colors follow. The README also names the engine it runs today, `v0.4.4` (it still said `v0.4.3`). No behavior changes.
 
 ## 0.4.0 — 2026-12-28: the new HCW app look, and a fix that keeps the lab running
