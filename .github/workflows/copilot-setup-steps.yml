@@ -6,9 +6,18 @@ on:
     paths: [".github/workflows/copilot-setup-steps.yml"]
 permissions:
   contents: read
+# Concurrency (GitHub's rule for runs that share a group name: one at a time). Nothing here is ever
+# cancelled: this workflow runs on a push that changes this file and when started by hand, never on a
+# pull request. A push has a group named after its commit, so each one keeps a run of its own; a run
+# started by hand waits for an earlier one on the same branch. The group is written the way ci.yml
+# writes it, so a pull request trigger added later would cancel only a pull request's older run.
+concurrency:
+  group: copilot-setup-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   copilot-setup-steps:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
