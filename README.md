@@ -135,7 +135,7 @@ npm ci; npm test; npm run build; $env:AMO_ALLOW_NO_TURNSTILE="1"; npm run lab:ap
 > deployment without a verification secret refuses uploads instead.
 
 The container image builds from the repository root with `docker build -f infrastructure/docker/Dockerfile.lab .` (see
-[`docker-compose.yml`](docker-compose.yml)). A `v*` tag here publishes it to
+[`docker-compose.yml`](docker-compose.yml)). A `vX.Y.Z` tag here publishes it to
 `docker.io/hybridcloudworks/img-mo-lab-addon` after a vulnerability scan, with provenance and SBOM, and the website pins
 the digest the run prints.
 
@@ -167,6 +167,46 @@ in the lab host's vault, never in the site bundle, Git or Terraform state.
 | [`INTEGRATION.md`](INTEGRATION.md) · [`UPSTREAM.md`](UPSTREAM.md) | The integration guide the website's drift check reads; the note of what changed upstream |
 
 Tags `v0.1.0` to `v0.1.3` predate this edition and are historical.
+
+</details>
+
+<details>
+<summary><strong>Releases, and what to do if one stops half-way</strong></summary>
+
+A `vX.Y.Z` tag runs `publish-images.yml`, which builds the image, proves the edition boundary inside it, scans it,
+pushes `docker.io/hybridcloudworks/img-mo-lab-addon` and attests it. The tag is the owner's step; a run started by hand is a dry
+run that pushes nothing. How the website picks the image up is in [`INTEGRATION.md`](INTEGRATION.md).
+
+**If a release stops half-way, or someone presses Re-run jobs.** A published version never changes: the website's lab
+host uses the image by its digest (the fingerprint of the image), and every build applies Debian's security updates,
+so a second build of the same commit is a different image. So before it builds anything, `publish-images.yml` asks
+Docker Hub whether the image tag `vX.Y.Z` already exists, in a step named "This version is not already published"
+(`scripts/refuse-published-tag.sh`). The image is pushed without a tag first and gets its `vX.Y.Z` tag last, after the
+attestation (the signed record of where the image was built), so a run that stops earlier leaves no version tag.
+
+If the answer is yes, the step is red and says "this version is already published; nothing was changed". If it cannot
+get an answer (Docker Hub did not reply, or replied with an error), the step is also red and says "could not tell": it
+never guesses. A run started by hand (**Run workflow**) is only allowed on `main`, and it never pushes. Only a tag of
+the form `vX.Y.Z` starts the workflow.
+
+The check protects versions released from the commit that added it onward. A re-run uses the workflow as it was when
+the run first started, so the older release runs do not have it: do not press **Re-run jobs** on
+[v0.3.6](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/47458555490) (until 4 January 2027),
+[v0.3.7](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/49745785423) (until 15 January 2027),
+[v0.3.8](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/50557531371) (until 19 January 2027),
+[v0.4.0](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/52446831590) (until 28 January 2027).
+GitHub allows a re-run for [30 days after a run started](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs),
+so each button goes away by itself on the date shown.
+
+| What happened | What a re-run does | What to do |
+|---------------|--------------------|------------|
+| The release finished, and someone pressed **Re-run jobs** | It stops at "This version is not already published". Nothing is rebuilt or moved. | Nothing. If a change is needed, release the next version. |
+| The step says "could not tell" | Nothing was built or published. | Press **Re-run failed jobs**. An answer of "HTTP 429" (too many requests) often means the tag exists, so look at [`hybridcloudworks/img-mo-lab-addon` on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-mo-lab-addon/tags) first. |
+| The run failed before the `vX.Y.Z` image tag was given (the build, a check, the scan, the push or the attestation) | It builds a new image and finishes. | If the cause was outside the repository (an outage), press **Re-run failed jobs**. If the cause is in the code or the workflow, a re-run cannot pick up a fix, because it runs the tagged commit: release the next patch version. Docker Hub may keep the first image as a digest that no tag points at; nothing uses it. |
+| The run failed after the `vX.Y.Z` image tag was given | It stops: the version is published. | Nothing: the image is out and attested. Only the extra tags (the short commit tag `sha-<commit>` and `latest`, which this image also gets and which moves to each new release) or the run's summary can be missing; the digest is on the [Tags page on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-mo-lab-addon/tags). |
+
+"Release the next patch version" means the usual release steps with the last number of `X.Y.Z` raised by one. A tag is
+never deleted or moved to get a second try.
 
 </details>
 

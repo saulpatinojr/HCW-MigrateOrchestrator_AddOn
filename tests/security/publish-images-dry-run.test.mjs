@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-// publish-images.yml runs on v* tags and by hand. A manual run is a dry run: it must run the release guard, build, check
+// publish-images.yml runs on vX.Y.Z tags and by hand. A manual run is a dry run: it must run the release guard, build, check
 // the edition boundary and scan, and never log in, push or attest, because a tag that publishes an image cannot be taken
 // back and the dry run is what proves the commit before it is tagged (website CLAUDE.md, "A tag that publishes an image
 // cannot be taken back"; website issue saulpatinojr/HCW-HybridCloudWorks#1562). Until 2026-11-05 the same job ran on both
@@ -35,12 +35,17 @@ const scanBuild = index((s) => uses(s).startsWith("docker/build-push-action@") &
 const boundary = index((s) => (field(s, "name") ?? "").startsWith("Edition boundary inside the image"));
 const trivy = index((s) => uses(s).startsWith("aquasecurity/trivy-action@"));
 const login = index((s) => uses(s).startsWith("docker/login-action@"));
-const pushBuild = index((s) => uses(s).startsWith("docker/build-push-action@") && field(s, "push") === "true");
+// The pushing build has no `push: true` and no tags: it pushes by digest through `outputs` (tests/security/refuse-published-tag.test.mjs).
+const pushesByDigest = (s) => /push-by-digest=true/.test(field(s, "outputs") ?? "") && /(^|,)push=true(,|$)/.test(field(s, "outputs") ?? "");
+const pushBuild = index((s) => uses(s).startsWith("docker/build-push-action@") && pushesByDigest(s));
+const tagStep = index((s) => (field(s, "name") ?? "").startsWith("Tag the attested digest"));
 const attest = index((s) => uses(s).startsWith("actions/attest-build-provenance@"));
 const digest = index((s) => (field(s, "name") ?? "").startsWith("Record the immutable digest"));
 
-test("the workflow runs on v* tags and by hand, and the header says a manual run is a dry run", () => {
-  assert.match(text, /^on:\n  push:\n    tags: \["v\*"\]\n  workflow_dispatch:\n/m);
+test("the workflow runs on vX.Y.Z tags and by hand, and the header says a manual run is a dry run", () => {
+  // Only a plain version starts a run: `v*` also matched vtest and v1.2.3-rc.1, which the release guard refuses anyway.
+  assert.ok(text.includes('\non:\n  push:\n    tags: ["v[0-9]+.[0-9]+.[0-9]+"]\n  workflow_dispatch:\n'));
+  assert.ok(!job.includes('"v*"'));
   assert.match(header, /A manual run \(workflow_dispatch\) is a dry run/);
   assert.match(header, /never logs in,\n# pushes or attests/);
   assert.match(header, /scripts\/check-release-version\.mjs/);
@@ -82,14 +87,16 @@ test("build, boundary check and scan run unconditionally, in that order, before 
 });
 
 test("every step that can reach Docker Hub is conditioned on the gate and on a v* tag ref", () => {
-  for (const [name, i] of Object.entries({ login, pushBuild, attest, digest })) {
+  for (const [name, i] of Object.entries({ login, pushBuild, attest, tagStep, digest })) {
     assert.ok(i >= 0, `${name} step exists`);
     assert.equal(field(steps[i], "if"), PUBLISH_IF, `${name} is a tag-only step`);
   }
-  const pushing = steps.filter((s) => field(s, "push") === "true" || /push-to-registry: true/.test(s) || uses(s).startsWith("docker/login-action@"));
-  assert.equal(pushing.length, 3, "login, the pushing build and the attestation are the only steps that write to the registry");
+  const pushing = steps.filter(
+    (s) => field(s, "push") === "true" || pushesByDigest(s) || /push-to-registry: true/.test(s) || /imagetools create/.test(s) || uses(s).startsWith("docker/login-action@"),
+  );
+  assert.equal(pushing.length, 4, "login, the pushing build, the attestation and the tag step are the only steps that write to the registry");
   for (const s of pushing) assert.equal(field(s, "if"), PUBLISH_IF);
-  assert.ok(login < pushBuild && pushBuild < attest && attest < digest);
+  assert.ok(login < pushBuild && pushBuild < attest && attest < tagStep && tagStep < digest);
   assert.ok(!/password:/.test(job), "the login is the OIDC connection, never a token");
 });
 
