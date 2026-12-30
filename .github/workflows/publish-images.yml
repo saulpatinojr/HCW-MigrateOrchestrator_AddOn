@@ -24,7 +24,8 @@
 # and gets its version tag LAST, after the attestation: a run that stops before then leaves no version tag (only a
 # digest nothing points at), so "Re-run jobs" builds again and can finish; once the version tag exists a re-run is
 # refused. README.md, "If a release stops half-way". Only vMAJOR.MINOR.PATCH tags start a run (the filter below; a
-# tag such as vtest or v1.2.3-rc.1 starts none).
+# tag such as vtest or v1.2.3-rc.1 starts none). A run started by hand is only allowed on main: the first step
+# refuses any other ref, as in the three sibling add-ons, on top of the event check in the gate and in each step.
 #
 # Login is the Docker OIDC connection, never a long-lived token: docker/login-action v4.5.0+ with no password, registry
 # docker.io and DOCKERHUB_OIDC_CONNECTIONID set exchanges a GitHub ID token at identity.docker.com for a short-lived Docker
@@ -56,6 +57,16 @@ jobs:
       id-token: write # the Docker token exchange, and Sigstore's signing certificate
       attestations: write
     steps:
+      # The steps that push are switched on by a pushed v* tag: the event is `push` AND the ref is a v* tag. Run
+      # workflow lets a person pick a tag as the ref, and such a run would build that version again. So a run that
+      # no tag push started stops here unless it is on main, before anything is checked out or built. Two locks,
+      # on purpose: this step, and the event name in the gate and in each pushing step's own condition.
+      - name: A manual run is only allowed on main
+        if: github.event_name != 'push' && github.ref != 'refs/heads/main'
+        env: { REF: "${{ github.ref }}" }
+        run: |
+          echo "::error::a manual run is only allowed on main (this run is on $REF): Run workflow, Branch: main"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false } # every tag and origin/main, for the release guard
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -191,12 +202,22 @@ jobs:
           if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
             echo "::error::the build reported no digest (got '${DIGEST}'); nothing was tagged"; exit 1
           fi
+          # Every tag the metadata step worked out is checked BEFORE the first one is given: each must be a tag of
+          # this one image, and the version tag must be among them. A list of an unexpected shape then fails here
+          # with no tag given, so the run can be re-run; it can never stop after the version tag exists.
+          found=0
+          while IFS= read -r tag; do
+            if [ -z "$tag" ]; then continue; fi
+            if [[ "$tag" != "${IMAGE}:"* ]]; then echo "::error::'${tag}' is not a tag of ${IMAGE}; nothing was tagged"; exit 1; fi
+            if [ "$tag" = "${IMAGE}:v${VERSION}" ]; then found=1; fi
+          done <<< "$TAGS"
+          if [ "$found" != 1 ]; then echo "::error::${IMAGE}:v${VERSION} is not among the tags the metadata step worked out; nothing was tagged"; exit 1; fi
           # The version tag first, on its own: once it exists the version is published and a re-run is refused.
           docker buildx imagetools create --tag "${IMAGE}:v${VERSION}" "${IMAGE}@${DIGEST}"
-          # Then the other tags the metadata step worked out (the short commit tag), each a tag of this one image.
+          # Then the other tags the metadata step worked out: the short commit tag (sha-<commit>) and `latest`,
+          # which the metadata step adds for a version tag and which therefore moves to each new release.
           while IFS= read -r tag; do
             if [ -z "$tag" ] || [ "$tag" = "${IMAGE}:v${VERSION}" ]; then continue; fi
-            if [[ "$tag" != "${IMAGE}:"* ]]; then echo "::error::'${tag}' is not a tag of ${IMAGE}; not given"; exit 1; fi
             docker buildx imagetools create --tag "$tag" "${IMAGE}@${DIGEST}"
           done <<< "$TAGS"
       - if: steps.gate.outputs.push == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

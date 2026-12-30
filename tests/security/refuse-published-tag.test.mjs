@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 //      against a stand-in `curl`, so nothing touches the network.
 //   2. the workflow asks before it builds anything, pushes the image by digest with no tag, and gives the version tag
 //      last, after the attestation; only a vX.Y.Z tag starts it.
+//   3. a run started by hand is only allowed on main (the first step).
 // tests/security/publish-images-dry-run.test.mjs holds the rest: a manual run never pushes, on any ref.
 
 const SCRIPT = "scripts/refuse-published-tag.sh";
@@ -184,6 +185,17 @@ test("only a vX.Y.Z tag starts the workflow, and it is the only workflow a tag s
   assert.deepEqual(tagged, ["publish-images.yml"], "a second workflow that starts on a tag needs the same checks");
 });
 
+test("a manual run is only allowed on main, and that is the first step", () => {
+  const first = steps[0];
+  assert.ok(first.startsWith("name: A manual run is only allowed on main\n"));
+  assert.equal(condition(first), "github.event_name != 'push' && github.ref != 'refs/heads/main'");
+  assert.ok(first.includes("exit 1") && !first.includes("continue-on-error"));
+  const [before, run] = first.split("run: |\n");
+  assert.ok(before.includes('env: { REF: "${{ github.ref }}" }'), "the ref reaches the script through env, not inline");
+  assert.ok(!run.includes("${{"));
+  assert.ok(at("uses: actions/checkout@") === 1, "nothing is checked out before it");
+});
+
 test("the workflow asks whether the version is published before it builds anything", () => {
   const guard = at("refuse-published-tag.sh");
   assert.deepEqual(steps[guard].trimEnd().split("\n"), [
@@ -229,6 +241,9 @@ test("the image is pushed by digest with no tag, and the version tag is given la
   const versionTag = 'docker buildx imagetools create --tag "${IMAGE}:v${VERSION}" "${IMAGE}@${DIGEST}"';
   const otherTags = 'docker buildx imagetools create --tag "$tag" "${IMAGE}@${DIGEST}"';
   assert.ok(run.indexOf("exit 1") < run.indexOf(versionTag) && run.indexOf(versionTag) < run.indexOf(otherTags), "the version tag first");
+  // Every refusal comes before the first tag is given: after the version tag exists nothing in the script can stop it but docker itself.
+  assert.ok(run.lastIndexOf("exit 1") < run.indexOf(versionTag), "all checks before the first imagetools create");
+  assert.ok(run.includes("is not among the tags the metadata step worked out; nothing was tagged"));
   assert.equal(run.split("imagetools create").length - 1, 2);
   assert.equal(text.split("imagetools create").length - 1, 2);
   // Nothing else can reach Docker Hub: the other build keeps the image on the runner.
@@ -261,25 +276,36 @@ function runTagStep({ digest, tags, version = "0.1.2" }) {
 const DIGEST = `sha256:${"a".repeat(64)}`;
 
 test("the tag step gives the version tag first, then the other tags, each once, all to the one digest", needsBash, () => {
-  const r = runTagStep({ digest: DIGEST, tags: `${IMAGE}:sha-0123abc\n${IMAGE}:v0.1.2` });
+  // The three tags the metadata step works out for a version tag: the short commit tag, the version and `latest`.
+  const r = runTagStep({ digest: DIGEST, tags: `${IMAGE}:sha-0123abc\n${IMAGE}:v0.1.2\n${IMAGE}:latest` });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(r.calls, [
     `buildx imagetools create --tag ${IMAGE}:v0.1.2 ${IMAGE}@${DIGEST}`,
     `buildx imagetools create --tag ${IMAGE}:sha-0123abc ${IMAGE}@${DIGEST}`,
+    `buildx imagetools create --tag ${IMAGE}:latest ${IMAGE}@${DIGEST}`,
   ]);
 });
 
-test("the tag step tags nothing without a digest, and refuses a tag of another image", needsBash, () => {
+test("the tag step tags nothing without a digest, with a tag of another image, or without the version tag in the list", needsBash, () => {
   for (const digest of ["", "sha256:abc", `${DIGEST}\nx`]) {
     const r = runTagStep({ digest, tags: `${IMAGE}:v0.1.2` });
     assert.equal(r.status, 1, JSON.stringify(digest));
     assert.match(r.stdout, /^::error::the build reported no digest/m);
     assert.deepEqual(r.calls, []);
   }
-  const other = runTagStep({ digest: DIGEST, tags: `${IMAGE}:v0.1.2\ndocker.io/hcw-sample/other:latest` });
-  assert.equal(other.status, 1);
-  assert.match(other.stdout, /^::error::'docker\.io\/hcw-sample\/other:latest' is not a tag of /m);
-  assert.deepEqual(other.calls, [`buildx imagetools create --tag ${IMAGE}:v0.1.2 ${IMAGE}@${DIGEST}`]);
+  // A foreign tag anywhere in the list stops the step before anything is tagged: the version tag is not given either.
+  for (const tags of [`${IMAGE}:v0.1.2\ndocker.io/hcw-sample/other:latest`, `docker.io/hcw-sample/other:latest\n${IMAGE}:v0.1.2`, `${IMAGE}:v0.1.2\n${REPOSITORY}:latest`]) {
+    const other = runTagStep({ digest: DIGEST, tags });
+    assert.equal(other.status, 1, JSON.stringify(tags));
+    assert.match(other.stdout, /^::error::'[^']+' is not a tag of .*; nothing was tagged$/m);
+    assert.deepEqual(other.calls, [], "zero docker calls");
+  }
+  for (const tags of ["", `${IMAGE}:sha-0123abc\n${IMAGE}:latest`, `${IMAGE}:v0.1.3`]) {
+    const missing = runTagStep({ digest: DIGEST, tags });
+    assert.equal(missing.status, 1, JSON.stringify(tags));
+    assert.match(missing.stdout, /^::error::.*:v0\.1\.2 is not among the tags the metadata step worked out; nothing was tagged$/m);
+    assert.deepEqual(missing.calls, []);
+  }
 });
 
 test("no workflow can overwrite a file on a GitHub Release", () => {
