@@ -222,3 +222,31 @@ test("claude.yml never uses pull_request_target", () => {
   // pull_request_target runs with a token that can write, on code from a fork.
   assert.doesNotMatch(codeOf(TEXT), /pull_request_target/);
 });
+
+// Each actions/setup-node step's commit and the version it asks for.
+const nodeSetups = (text) =>
+  codeOf(text)
+    .split(/^ {6}- /m)
+    .filter((step) => step.includes("actions/setup-node@"))
+    .map((step) => `${step.match(/setup-node@(\S+)/)[1]} ${step.match(/node-version: *["']?([\w.]+)/)?.[1]}`);
+
+test("the claude job runs on the same Node.js as ci.yml and package.json", () => {
+  // The runner's own Node.js is older, so a job that sets up none can fail for that reason alone.
+  const ci = new Set(nodeSetups(readFileSync(".github/workflows/ci.yml", "utf8").replace(/\r\n/g, "\n")));
+  assert.equal(ci.size, 1);
+  assert.deepEqual(nodeSetups(TEXT), [...ci]);
+  const { engines } = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(engines.node, `>=${nodeSetups(TEXT)[0].split(" ")[1]}`);
+});
+
+test("Node.js is set up after the checkout and before Claude starts, with no package cache", () => {
+  const code = codeOf(TEXT);
+  const places = ["actions/checkout@", "actions/setup-node@", "anthropics/claude-code-action@"].map((s) => code.indexOf(s));
+  assert.ok(!places.includes(-1));
+  assert.deepEqual(places, [...places].sort((a, b) => a - b));
+  // A failed set-up that is passed over would leave the runner's own Node.js in use.
+  assert.doesNotMatch(code, /continue-on-error/);
+  // A comment can start this job, and a cache it saved could be read by other workflows.
+  assert.match(code, /package-manager-cache: false/);
+  assert.doesNotMatch(code, /^\s*cache:|actions\/cache/m);
+});
