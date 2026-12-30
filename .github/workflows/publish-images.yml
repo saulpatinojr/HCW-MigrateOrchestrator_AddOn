@@ -1,8 +1,8 @@
 # Actions are pinned to full commit SHAs (version in the trailing comment); Dependabot (github-actions ecosystem) proposes updates.
 # AddOn image docker.io/hybridcloudworks/img-mo-lab-addon (program decision 2026-10-09: Docker Hub only, no GHCR).
 # Build context is this repository alone: the upstream packages are release tarballs npm ci fetches by URL and verifies by hash.
-# Order matters: release guard -> build locally -> edition boundary inside the image -> unfixable-findings check -> scan ->
-# push. A failing guard, boundary check, findings check or scan publishes nothing. The website pins the digest this run prints in lab-host/ansible/group_vars/all.yml
+# Order matters: release guard -> already published? -> build locally -> edition boundary inside the image -> unfixable-findings check -> scan ->
+# push by digest (no tag) -> attest -> tag the digest. A failing guard, boundary check, findings check or scan publishes nothing. The website pins the digest this run prints in lab-host/ansible/group_vars/all.yml
 # (addons[].image_digest); tags are for humans.
 # PUBLISH_CACHE_BUST (this run's id and attempt) reaches the Dockerfile's security-upgrade layer, so a publish run never
 # reuses an older upgrade result; the second build below still reuses the first's layers, since the value is the same.
@@ -17,6 +17,15 @@
 # --rehearse (the tag is taken to be v + the package version, which must not exist yet), so a green dry run on the commit
 # you tag means the tag will pass them too.
 #
+# A version is published once. Every build applies Debian's security upgrade (the Dockerfile's apt-get upgrade), so a
+# second build of the same commit is a different image with a different digest. Before it builds, the job therefore
+# asks Docker Hub whether the version tag exists (scripts/refuse-published-tag.sh) and stops, changing nothing, when
+# it does or when it cannot tell; the dry run asks the same about the tag it rehearses. The image is pushed by digest
+# and gets its version tag LAST, after the attestation: a run that stops before then leaves no version tag (only a
+# digest nothing points at), so "Re-run jobs" builds again and can finish; once the version tag exists a re-run is
+# refused. README.md, "If a release stops half-way". Only vMAJOR.MINOR.PATCH tags start a run (the filter below; a
+# tag such as vtest or v1.2.3-rc.1 starts none).
+#
 # Login is the Docker OIDC connection, never a long-lived token: docker/login-action v4.5.0+ with no password, registry
 # docker.io and DOCKERHUB_OIDC_CONNECTIONID set exchanges a GitHub ID token at identity.docker.com for a short-lived Docker
 # access token. The repository variables DOCKERHUB_ENABLED and DOCKERHUB_CONNECTION are owner steps (https://docs.hybridcloudworks.com/addons/migrate-orchestrator/lab-host/);
@@ -24,7 +33,7 @@
 name: publish-images
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -77,6 +86,15 @@ jobs:
       - id: version
         name: Image version from the AddOn package
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      # A published version never changes: when the version tag already exists on Docker Hub the job stops here,
+      # before anything is built or pushed. Not being able to tell also stops it (the script fails closed). It asks
+      # without a login (an anonymous read of a public repository). The dry run asks about v + the package version,
+      # the tag it rehearses, so this step is proven before a tag needs it. It runs only while publishing is
+      # switched on: with DOCKERHUB_ENABLED off nothing is pushed, so there is nothing to protect.
+      - name: This version is not already published (a published image tag is never moved)
+        if: vars.DOCKERHUB_ENABLED == 'true'
+        env: { VERSION: "${{ steps.version.outputs.version }}" }
+        run: bash scripts/refuse-published-tag.sh "${IMAGE}:v${VERSION}"
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -138,9 +156,12 @@ jobs:
         with:
           registry: docker.io
           username: ${{ env.DOCKERHUB_ORG }}
+      # Built once more and pushed BY DIGEST, with no tag: the digest pushed here is the one that is attested, tagged
+      # and printed. The tags are given last (two steps down), so a run that stops before then leaves no version
+      # tag and can be re-run; what it can leave on Docker Hub is a digest that no tag points at.
       - if: steps.gate.outputs.push == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         id: build
-        name: Push with provenance and SBOM
+        name: Push by digest, with provenance and SBOM (no tag yet)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -148,8 +169,7 @@ jobs:
           build-args: |
             ADDON_VERSION=${{ steps.version.outputs.version }}
             PUBLISH_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
           provenance: true
           sbom: true
@@ -160,6 +180,25 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+      - if: steps.gate.outputs.push == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        name: Tag the attested digest (the same image, no rebuild; the version tag is what publishes it)
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::the build reported no digest (got '${DIGEST}'); nothing was tagged"; exit 1
+          fi
+          # The version tag first, on its own: once it exists the version is published and a re-run is refused.
+          docker buildx imagetools create --tag "${IMAGE}:v${VERSION}" "${IMAGE}@${DIGEST}"
+          # Then the other tags the metadata step worked out (the short commit tag), each a tag of this one image.
+          while IFS= read -r tag; do
+            if [ -z "$tag" ] || [ "$tag" = "${IMAGE}:v${VERSION}" ]; then continue; fi
+            if [[ "$tag" != "${IMAGE}:"* ]]; then echo "::error::'${tag}' is not a tag of ${IMAGE}; not given"; exit 1; fi
+            docker buildx imagetools create --tag "$tag" "${IMAGE}@${DIGEST}"
+          done <<< "$TAGS"
       - if: steps.gate.outputs.push == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         name: Record the immutable digest for the website to pin
         env:
