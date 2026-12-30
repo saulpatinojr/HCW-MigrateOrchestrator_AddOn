@@ -13,8 +13,8 @@ tagged or started.
 | --- | --- | --- |
 | `IMAGE=docker.io/hybridcloudworks/img-mo-lab-addon bash scripts/refuse-published-tag.sh` against Docker Hub (a read without signing in) for `v0.4.0`, which exists | yes | exit 1, "this version is already published; nothing was changed" |
 | The same for `v99.99.99`, which does not exist | yes | exit 0, "is not published yet" |
-| `node --test tests/security/refuse-published-tag.test.mjs tests/security/publish-images-dry-run.test.mjs` (the script against a stand-in `curl`, the tag step against a stand-in `docker`, and the workflow's steps) | yes, Node.js 26.15.1 | 43 passed |
-| `node --test "tests/**/*.test.mjs"` | yes, without `npm ci` | 301 passed, 26 failed; none of the failures is in a test of this change: they need `node_modules`, the right to make a symbolic link, or a Linux shell for the stand-in `docker` |
+| `node --test tests/security/refuse-published-tag.test.mjs tests/security/publish-images-dry-run.test.mjs` (the script against a stand-in `curl`, the tag step against a stand-in `docker`, and the workflow's steps) | yes, Node.js 26.15.1 | 44 passed |
+| `node --test "tests/**/*.test.mjs"` | yes, without `npm ci` | 302 passed, 26 failed; none of the failures is in a test of this change: they need `node_modules`, the right to make a symbolic link, or a Linux shell for the stand-in `docker` |
 | `npm ci`, `npm test` in full, `npm run typecheck`, `npm run e2e` | **no** | no application code changed; the pull request's own jobs run them |
 | `node scripts/check-docs-location.mjs` | yes | passes |
 | The tags, releases, repository variables, tag ruleset and release runs of this repository, read from the GitHub API | yes | `DOCKERHUB_ENABLED` is `true`; no release holds a file a workflow attached; the release runs still inside GitHub's 30-day re-run window are listed in `CHANGELOG.md` and `README.md` |
