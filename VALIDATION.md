@@ -3,6 +3,24 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## Concurrency groups and time limits for the workflows (2026-12-30)
+
+What changed: no application code, no image, no version. Each workflow has a `concurrency:` block (GitHub's rule that runs
+sharing a group name go one at a time) and each job a `timeout-minutes:`; two test files gained four tests.
+
+- **Environment:** the owner's Windows computer, Node 26.15.1, Python 3.15.2 with PyYAML 6.0.5, the GitHub CLI for reading
+  run history. `npm ci` was not run, so there is no `node_modules`.
+- **Executed:** every workflow file parsed as YAML, and each was checked for a `concurrency:` block and a `timeout-minutes:`
+  on every job with `runs-on:`. Job durations of the last 30 runs of each workflow were read from the GitHub API to choose
+  each limit (the pull request description lists them). The rulesets were read from the GitHub API: no job key or name
+  changed, so the required checks are the same. `node --test` on the files under `tests/` (the `test:only` script without
+  the built `apps/*/dist` tests): **265 pass, 26 fail** of 291. The 26 are the same ones, by name, that `origin/main` gives on this
+  computer, which is Windows and has no `node_modules`. The four new tests pass.
+  `node scripts/check-docs-location.mjs`: passes.
+- **Not executed:** `npm ci`, `npm test` in full, `npm run typecheck`, `npm run e2e` and the image build, which the pull
+  request's own jobs run. actionlint, zizmor and yamllint are not installed here; the `build-test` job runs actionlint and
+  zizmor. No workflow ran with its new group or limit, because nothing was pushed.
+
 ## Release 0.4.0 prepared: the new HCW app look (2026-12-28)
 
 What changed: only the version and the release notes. The version moves from 0.3.8 to 0.4.0 in the root and both workspace

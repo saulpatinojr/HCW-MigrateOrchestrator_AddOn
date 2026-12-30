@@ -83,11 +83,15 @@ env:
   UPSTREAM: saulpatinojr/HCW-MigrateOrchestrator_App
   NPM_VERSION: 11.20.0
   NPM_SHA256: d1a92f40e6c407b84c3a00c3cf978a10b24fd42f153c527e2016cef7bb34a483
+# One run at a time, and a run in progress is never cancelled: a second run waits, so two runs cannot
+# both prepare the same bump branch.
+concurrency: { group: core-update, cancel-in-progress: false }
 jobs:
   # Job 1 of 2. Installs and runs the new release's code, so it gets no secret at all: GITHUB_TOKEN is read-only and
   # reaches only the refs step, which runs no project code. What it produces leaves as an artifact.
   bump:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -189,6 +193,7 @@ jobs:
     needs: bump
     if: github.ref == 'refs/heads/main' && (needs.bump.outputs.changed == 'true' || inputs.probe)
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:

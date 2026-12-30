@@ -6738,3 +6738,58 @@ test("every indirect step still exists and says why, so a renamed or removed ste
     assert.ok(keys.has(entry), entry);
   }
 });
+
+// Concurrency groups and time limits, read from the workflow text (the workflow audit of 2026-12-30). A concurrency
+// group is GitHub's rule for runs that share a name: one runs at a time. Without one, every push starts a run beside
+// the last; with a careless one, a merge cancels the run on the commit merged before it, or a publish half-way
+// through. Without `timeout-minutes` a stuck job runs for GitHub's default of six hours.
+const PULL_REQUEST_ONLY = "${{ github.event_name == 'pull_request' }}";
+// Workflows that publish, open a pull request or work a ticket: a run in progress is never cancelled, on any event.
+const NEVER_CANCELLED = ["claude.yml", "core-update.yml", "publish-images.yml"];
+const workflowFiles = readdirSync(join(ROOT, ".github", "workflows")).filter((name) => /\.ya?ml$/.test(name)).sort();
+
+// A workflow without comment lines and end-of-line comments, so a comment can never satisfy a check.
+const workflowCode = (name) =>
+  readFileSync(join(ROOT, ".github", "workflows", name), "utf8")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .map((line) => line.replace(/\s+#\s.*$/, ""))
+    .join("\n");
+
+// Every `cancel-in-progress` value in a workflow, from a block or from a one-line `{ ... }` mapping.
+const cancelRules = (code) =>
+  [...code.matchAll(/^(concurrency: \{.*?)?\s*cancel-in-progress:\s*(.*?)\s*$/gm)].map(([, oneLine, value]) =>
+    oneLine ? value.replace(/\}$/, "").trim() : value,
+  );
+
+test("every workflow has a concurrency group, and only a pull request's run is ever cancelled", () => {
+  for (const name of workflowFiles) {
+    const code = workflowCode(name);
+    assert.match(code, /^concurrency:/m, `${name}: needs a concurrency block`);
+    const rules = cancelRules(code);
+    assert.ok(rules.length > 0, `${name}: the concurrency block must say cancel-in-progress`);
+    const allowed = NEVER_CANCELLED.includes(name) ? ["false"] : ["false", PULL_REQUEST_ONLY];
+    for (const rule of rules) assert.ok(allowed.includes(rule), `${name}: cancel-in-progress is ${rule}`);
+    if (rules.includes(PULL_REQUEST_ONLY)) {
+      // A push to main gets a group named after its commit, so the next merge cannot cancel or replace it.
+      assert.ok(code.includes("github.event_name == 'push' && github.sha || github.ref }}"), name);
+    }
+  }
+});
+
+test("a publish has a group for each tag", () => {
+  const group = "  group: publish-images-${{ github.event_name == 'push' && github.ref || github.sha }}\n";
+  assert.ok(workflowCode("publish-images.yml").includes(group));
+});
+
+test("every job that runs steps has a time limit", () => {
+  for (const name of workflowFiles) {
+    const jobs = workflowCode(name).split("\njobs:\n")[1];
+    for (const job of jobs.split(/^ {2}(?=[\w-]+:[ \t]*$)/m)) {
+      // A job that calls a shared workflow has no `runs-on:` and cannot carry a limit; the workflow it calls does.
+      if (!/^ {4}runs-on:/m.test(job)) continue;
+      assert.match(job, /^ {4}timeout-minutes:\s*\d+\s*$/m, `${name} > ${job.split(":")[0]}: needs a timeout`);
+    }
+  }
+});

@@ -250,3 +250,32 @@ test("Node.js is set up after the checkout and before Claude starts, with no pac
   assert.match(code, /package-manager-cache: false/);
   assert.doesNotMatch(code, /^\s*cache:|actions\/cache/m);
 });
+
+// The condition in the workflow's concurrency group: what stands before `&& github.event.issue.number`.
+function groupConditionOf(text) {
+  const block = codeOf(text).match(/^concurrency:\n {2}group: >-\n((?: {4}.*\n)+) {2}cancel-in-progress: false$/m);
+  assert.ok(block, "claude.yml needs a concurrency block that never cancels a run in progress");
+  const group = block[1]
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+  const found = group.match(/^claude-\$\{\{ (.*) && github\.event\.issue\.number \|\| github\.run_id \}\}$/);
+  assert.ok(found, "the group is the ticket's number for a request, and the run's own id for anything else");
+  return found[1];
+}
+
+// The branches of a condition with their terms sorted, so two conditions compare whatever order they are in.
+const waysOf = (expr) =>
+  branchesOf(expr)
+    .map((terms) => [...terms].sort())
+    .sort((a, b) => a.join().localeCompare(b.join()));
+
+test("requests on one ticket run one at a time, and the group asks what the job asks", () => {
+  // A run the job's `if:` will skip must not share a ticket's group: GitHub keeps one waiting run in a group, so a
+  // plain comment would replace a request that is waiting. The group's condition is the job's, term for term.
+  assert.deepEqual(waysOf(groupConditionOf(TEXT)), waysOf(jobIfOf(TEXT)));
+  // With the author check gone from the group, anyone's `@claude` comment would join the ticket's group again.
+  const loose = edited(`${gate("comment")} &&\n    contains(`, "contains(");
+  assert.notDeepEqual(waysOf(groupConditionOf(loose)), waysOf(jobIfOf(loose)));
+});
