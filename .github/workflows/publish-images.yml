@@ -152,8 +152,9 @@ jobs:
       - name: Unfixable base-image findings stay out of reach (no sqlite3, no dpkg-source, no CP1255 or CP1258 locale)
         env: { CHECK_PULL_NEVER: "1" }
         run: bash scripts/ci/check_unfixed_base_findings.sh "${IMAGE}:scan"
-      # The Trivy version is pinned, as in the three sibling add-ons: the action's own default is older than 0.72.0, the
-      # first release with the fix for GHSA-69fq-xp46-6x23.
+      # The Trivy version is pinned, as in the three sibling add-ons: the action's own default, v0.70.0, still has two flaws that
+      # let a download write files outside its folder: GHSA-mcj4-mphf-j9ff (a made-up database, fixed in 0.71.1) and
+      # GHSA-8rc5-4fr6-64pw (a made-up plugin, fixed in 0.72.0).
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true, version: v0.76.1 }

@@ -140,7 +140,10 @@ function workflowProblems(workflow) {
   const pin = (step) => step.match(/trivy-action@([0-9a-f]{40}) # v/)?.[1];
   need(pin(gate) && pin(gate) === pin(register), "both passes use one pinned action");
   need(/exit-code: "1"/.test(gate) && /ignore-unfixed: true/.test(gate) && /severity: "HIGH,CRITICAL"/.test(gate), "the gate fails on fixable findings");
-  need(!/trivyignore|continue-on-error|^ {8}if:/m.test(gate), "the gate never reads the register and is never skipped");
+  // Trivy reads these settings from the environment too, so one set on the gate, the job, the workflow or through
+  // GITHUB_ENV would make the gate read a list. None may appear anywhere in the file.
+  for (const name of ["TRIVY_IGNOREFILE", "TRIVY_CONFIG", "TRIVY_IGNORE_POLICY"]) need(!workflow.includes(name), `${name} is set nowhere`);
+  need(!/trivyignore|ignore-policy|trivy-config|continue-on-error|^ {8}if:/m.test(gate), "the gate never reads the register and is never skipped");
   const version = gate.match(/ version: v(\d+)\.(\d+)\.(\d+)/)?.slice(1).map(Number);
   need(version && (version[0] > 0 || version[1] >= 72), "the gate pins Trivy at 0.72.0 or later");
   for (const line of [
@@ -176,9 +179,17 @@ test("each way the two passes could be weakened is noticed", () => {
     ["          ignore-unfixed: false\n", ""],
     ["          trivyignores: .trivyignore.yaml\n", ""],
     ["        if: always()\n", ""],
+    ["ignore-unfixed: true, version", "ignore-unfixed: true, ignore-policy: x.rego, version"],
+    ["ignore-unfixed: true, version", "ignore-unfixed: true, trivy-config: x.yaml, version"],
+    ...["TRIVY_IGNOREFILE", "TRIVY_CONFIG", "TRIVY_IGNORE_POLICY"].flatMap((name) => [
+      ["      - name: Scan before publishing", `      - env: { ${name}: x }\n        name: Scan before publishing`],
+      ["\n    steps:\n", `\n    env: { ${name}: x }\n    steps:\n`],
+      ["\njobs:\n", `\nenv: { ${name}: x }\njobs:\n`],
+      ["        run: bash scripts/ci/check_unfixed_base_findings.sh", `        run: echo "${name}=x" >> "$GITHUB_ENV"; bash scripts/ci/check_unfixed_base_findings.sh`],
+    ]),
   ]) {
     assert.ok(publish.includes(from), from);
-    assert.notDeepEqual(workflowProblems(publish.replace(from, () => to)), [], from);
+    assert.notDeepEqual(workflowProblems(publish.replace(from, () => to)), [], `${from} -> ${to}`);
   }
 });
 

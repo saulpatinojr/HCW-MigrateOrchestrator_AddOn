@@ -118,8 +118,9 @@ vulnerabilities:
       sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that feeds SQLite a crafted FTS5 (full-text
       search) table with negative rowids and a prefix MATCH query. Nothing in the lab image uses SQLite: none of the 331
       JavaScript files under /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js
-      add-on is installed, and the node program does not link this library. An upload is read as JSON or CSV and never
-      as a database file. Only liblastlog2 links the library, and nothing runs it; it cannot be removed, because the
+      add-on is installed, and the node program does not link this library. Node.js also carries its own copy of SQLite
+      (3.54.1, the node:sqlite module); no file loads that either. An upload is read as JSON or CSV and never as a
+      database file. Only liblastlog2 links the library, and nothing runs it; it cannot be removed, because the
       essential util-linux package needs it through liblastlog2-2. The container runs one Node.js process as the user
       node. Debian marks it no-dsa (minor issue) for Debian 13. Checked 2026-12-31.
     owner: saulpatinojr
@@ -130,7 +131,8 @@ vulnerabilities:
       file with a corrupted FTS5 (full-text search) index and then deletes rows from that index while FTS5's
       secure-delete option is turned on. Nothing in the lab image uses SQLite: none of the 331 JavaScript files under
       /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed, and the
-      node program does not link this library. An upload is read as JSON or CSV and never as a database file. Only
+      node program does not link this library. Node.js also carries its own copy of SQLite (3.54.1, the node:sqlite
+      module); no file loads that either. An upload is read as JSON or CSV and never as a database file. Only
       liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux package
       needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa
       (minor issue) for Debian 13. Checked 2026-12-31.
@@ -141,7 +143,8 @@ vulnerabilities:
       sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that applies an attacker's changeset
       through SQLite's session extension. Nothing in the lab image uses SQLite: none of the 331 JavaScript files under
       /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed, and the
-      node program does not link this library. An upload is read as JSON or CSV and never as a database file. Only
+      node program does not link this library. Node.js also carries its own copy of SQLite (3.54.1, the node:sqlite
+      module); no file loads that either. An upload is read as JSON or CSV and never as a database file. Only
       liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux package
       needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa
       (minor issue) for Debian 13. Checked 2026-12-31.
@@ -161,11 +164,12 @@ vulnerabilities:
       sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that runs an attacker's SQL: an FTS5
       (full-text search) table with a page size of 65536, then a NEAR query, which overflows a heap buffer. Nothing in
       the lab image uses SQLite: none of the 331 JavaScript files under /srv/addon (the lab API, the engine and their
-      packages) names it, no compiled Node.js add-on is installed, and the node program does not link this library. An
-      upload is read as JSON or CSV and never as a database file. Only liblastlog2 links the library, and nothing runs
-      it; it cannot be removed, because the essential util-linux package needs it through liblastlog2-2. The container
-      runs one Node.js process as the user node. Debian marks it no-dsa (minor issue) for Debian 13 and lists no fixed
-      version for any of its releases, sid included. Checked 2026-12-31.
+      packages) names it, no compiled Node.js add-on is installed, and the node program does not link this library.
+      Node.js also carries its own copy of SQLite (3.54.1, the node:sqlite module); no file loads that either. An upload
+      is read as JSON or CSV and never as a database file. Only liblastlog2 links the library, and nothing runs it; it
+      cannot be removed, because the essential util-linux package needs it through liblastlog2-2. The container runs one
+      Node.js process as the user node. Debian marks it no-dsa (minor issue) for Debian 13 and lists no fixed version
+      for any of its releases, sid included. Checked 2026-12-31.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-154740
@@ -174,10 +178,11 @@ vulnerabilities:
       runs an attacker's SQL, with a malformed FTS5 (full-text search) index, and then makes a prefix MATCH query, which
       overflows a heap buffer. Nothing in the lab image uses SQLite: none of the 331 JavaScript files under /srv/addon
       (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed, and the node
-      program does not link this library. An upload is read as JSON or CSV and never as a database file. Only
-      liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux package
-      needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa
-      (minor issue) for Debian 13 and lists no fixed version for any of its releases, sid included. Checked 2026-12-31.
+      program does not link this library. Node.js also carries its own copy of SQLite (3.54.1, the node:sqlite module);
+      no file loads that either. An upload is read as JSON or CSV and never as a database file. Only liblastlog2 links
+      the library, and nothing runs it; it cannot be removed, because the essential util-linux package needs it through
+      liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa (minor issue) for
+      Debian 13 and lists no fixed version for any of its releases, sid included. Checked 2026-12-31.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-159452
@@ -186,11 +191,12 @@ vulnerabilities:
       runs an attacker's SQL, with a malformed FTS5 (full-text search) index, and then makes a MATCH query limited to
       one column, which overflows a heap buffer. Nothing in the lab image uses SQLite: none of the 331 JavaScript files
       under /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed,
-      and the node program does not link this library. An upload is read as JSON or CSV and never as a database file.
+      and the node program does not link this library. Node.js also carries its own copy of SQLite (3.54.1, the
+      node:sqlite module); no file loads that either. An upload is read as JSON or CSV and never as a database file.
       Only liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux
       package needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it
-      no-dsa (minor issue) for Debian 13; SQLite 3.55.0 fixes it, and only forky and sid have that version. Checked
-      2026-12-31.
+      no-dsa (minor issue) for Debian 13, so no security update is planned; SQLite 3.55.0 fixes it, and only forky and
+      sid have that version. Checked 2026-12-31.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-91094

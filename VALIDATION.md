@@ -13,6 +13,7 @@ Nothing was logged in to, pushed, tagged or started.
 | --- | --- | --- |
 | The published image `v0.4.1` (`sha256:5dfb05c07bab...`), its layers downloaded and read, not run; its Debian packages compared with Trivy's vulnerability database of 2026-12-31 | yes | 17 HIGH or CRITICAL findings with no fix; the same method on the three sibling images gives exactly what their own scans printed that day |
 | Each reason in `.trivyignore.yaml` against that image's files | yes | as written in each entry |
+| Node.js's own copy of SQLite (3.54.1) in that image: the 331 JavaScript files searched for `sqlite`, `localStorage` and `getBuiltinModule`, its environment for `NODE_OPTIONS` | yes | none found, so nothing loads it |
 | `node --test tests/security/image-accepted-risk.test.mjs` (the entries, the two passes, and the summary step's script on made-up reports) | yes | all pass |
 | Trivy itself with this register | **no**, not installed here | the next dry run of `publish-images.yml` on `main` is the first real one; its summary should say that every finding is accepted |
 | `register-expiry.yml` on GitHub | **no** | its first Monday run after the merge; the same script runs in the three sibling add-ons |
