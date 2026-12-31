@@ -5,6 +5,12 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-31: fixes to how the lab answers wrong requests, and to how it is released
+
+Fixes to how the lab handles its visitors' requests, and to how this repository builds and releases. The upstream
+packages move from `v0.4.4` to `v0.5.0`: the engine and its rules are the same, and some lines in the pane are
+now separated by commas instead of dots, so the same inventory gets the same result. Publishing the image is the tag `v0.4.1`, which is not part of the pull request that prepares this version.
+
 - **One contract test for all four add-ons.** The add-ons follow one integration standard, and nothing checked that they still do. `tests/contract/addon-contract.json` lists 22 of its rules and is the same file in every add-on repository; `tests/contract/addon-contract.test.mjs` tests each one against the running lab API, offline, in `npm test`. A failure starts with the rule that is broken. `addon-contract.sha256` holds the shared file's fingerprint, so a change made here alone fails with the steps to follow. The next four points are what the test found here.
 - **An unexpected error no longer writes its text to the log.** The text can quote an upload. The line now has the error's class name and the request number, which the visitor's answer also shows.
 - **The lab API does not start with a cloud identity in its environment** (`IDENTITY_ENDPOINT`, `MSI_ENDPOINT`, `AZURE_CLIENT_SECRET`, `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID` or `AZURE_TENANT_ID`). The standard asks this of every lab edition, and the other three already did it. The lab host sets none of them for this container.
