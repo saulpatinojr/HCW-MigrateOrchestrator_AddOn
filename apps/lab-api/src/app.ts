@@ -18,6 +18,8 @@ export const ADDON_VERSION: string = (createRequire(import.meta.url)("../package
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const DEFAULT_SITEVERIFY_URL = `${TURNSTILE_ORIGIN}/turnstile/v0/siteverify`;
 const SITEVERIFY_TIMEOUT_MS = 5000;
+/** Routes that only answer a read; any other method on them is 405. */
+const READ_ONLY_ROUTES = new Set(["/api/health", "/api/agents", "/api/rules/coverage", "/api/stats", "/api/sample.csv"]);
 
 export interface RateLimitOptions {
   /** Anonymous mutating requests one client address may make per window (token bucket; refills continuously). */
@@ -146,6 +148,7 @@ export function createLabApi(opts: LabApiOptions = {}): { server: Server; store:
     const ownerToken = Array.isArray(token) ? token[0] : token;
     const reqId = Math.random().toString(36).slice(2, 10);
     try {
+      if (READ_ONLY_ROUTES.has(url.pathname) && req.method !== "GET" && req.method !== "HEAD") return error(res, 405, "method_not_allowed", "GET required", undefined, { allow: "GET, HEAD" });
       if (url.pathname === "/api/health") {
         const capabilities = ["assessments", ...(opts.sampleCsvPath ? ["sample-csv"] : []), "bundle-download", ...(workspaces.name !== "disabled" ? ["workspace"] : [])];
         return json(res, 200, { ok: true, id: ADDON_ID, version, edition: "lab", capabilities, asOf: new Date().toISOString(), siteOrigins, turnstile: { required: turnstileRequired, siteKey }, rulesLoaded: true, azureConnectivity: "disabled-by-design", workspace: workspaces.name });
@@ -173,16 +176,17 @@ export function createLabApi(opts: LabApiOptions = {}): { server: Server; store:
       if (url.pathname === "/api/assessments" && req.method === "POST") {
         // Fail closed before touching the body: the answer goes out at once and the connection is closed behind it.
         if (!turnstileRequired && !opts.allowNoTurnstile) return refuse(req, res, 503, "turnstile_not_configured", "human verification is not configured on this deployment");
+        const ct = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+        if (ct !== "application/json" && ct !== "text/csv") return refuse(req, res, 415, "unsupported_media_type", "send application/json or text/csv");
         const raw = await readBody(req, API_LIMITS.maxUploadBytes + 64 * 1024);
         if (raw === null) return error(res, 413, "too_large", `request exceeds ${API_LIMITS.maxUploadBytes} bytes`);
         let body: unknown;
-        const ct = String(req.headers["content-type"] ?? "");
-        if (ct.startsWith("text/csv")) body = { csv: raw.toString("utf8") };
+        if (ct === "text/csv") body = { csv: raw.toString("utf8") };
         else {
           try { body = JSON.parse(raw.toString("utf8")); } catch { return error(res, 400, "invalid_json", "body must be JSON or text/csv"); }
         }
         const parsed = parseCreateAssessmentRequest(body);
-        if (!parsed.ok) return json(res, 400, parsed.error);
+        if (!parsed.ok) return json(res, parsed.error.error.code === "too_large" ? 413 : 400, parsed.error);
         // The concurrency bound covers verification as well as the assessment: a slow or stalled verification endpoint
         // (itself capped by the siteverify timeout) can hold at most maxConcurrent requests, never every connection.
         if (inFlight >= maxConcurrent) return error(res, 503, "overloaded", "the lab is busy; try again in a few seconds", { retryAfterSeconds: 5 }, { "retry-after": "5" });
@@ -251,7 +255,8 @@ export function createLabApi(opts: LabApiOptions = {}): { server: Server; store:
       return serveStatic(opts.staticDir, url.pathname, res, securityHeaders);
     } catch (e) {
       if (e instanceof IngestionError) return error(res, 422, "ingestion_failed", e.errors.join("; "), { warnings: e.warnings });
-      log.error("request failed", { reqId, message: (e as Error).message });
+      // The error's name only, never its message: a message can quote what was uploaded.
+      log.error("request failed", { reqId, error: e instanceof Error ? e.name : "unknown" });
       return error(res, 500, "internal_error", "unexpected error (see server log, request " + reqId + ")");
     }
   });

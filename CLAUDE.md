@@ -23,6 +23,8 @@ and `@hybridcloudworks/migration-ui`. Nothing here may reach Azure; `tests/secur
   id: 'migration', state }` posted to `/api/health.siteOrigins` on transitions only; states `loading|ready|working|unavailable`;
   `navigate`), the flat `/api/health` envelope and the `X-Addon-*` headers (`INTEGRATION.md`, the integration guide).
   No vendor names in anything a visitor can read in the pane.
+- `tests/contract/addon-contract.test.mjs` holds this add-on to the rules all four add-ons share. `addon-contract.json`, the list of
+  rules, is the same file in the other three: change it in all four, never here alone (the note at the top of the test says how).
 - No secrets, tokens, customer inventories or real tenant/subscription IDs anywhere, including fixtures and tests.
 - Owner-pasteable commands: no placeholders; bash and PowerShell both acceptable.
 - A new credential (a token, key, password or certificate), or a workflow that reads one, is registered in the website repository
