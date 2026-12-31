@@ -5,6 +5,14 @@ The engine, rules, CLI and UI components are versioned and released upstream in 
 
 ## Unreleased
 
+- **A new serious finding with no fix is now shown when the image is scanned.** The scan before a release stops the run
+  when a HIGH or CRITICAL weakness has a fix. One without a fix was never shown. `publish-images.yml` now scans a second
+  time and lists those as warnings and in the run summary, unless `.trivyignore.yaml` accepts them with a reason, an
+  owner and an end date. The second scan never stops a release, and the first one never reads that file. The three
+  sibling add-ons already do this. The file starts with 17 entries, the ones the published `v0.4.1` image has;
+  `register-expiry.yml` opens one issue when an entry has 14 days left. The scanner's version is now fixed at Trivy
+  `v0.76.1`, as in the siblings. Nothing in the image changes.
+
 ## 0.4.1 — 2026-12-31: fixes to how the lab answers wrong requests, and to how it is released
 
 Fixes to how the lab handles its visitors' requests, and to how this repository builds and releases. The upstream
