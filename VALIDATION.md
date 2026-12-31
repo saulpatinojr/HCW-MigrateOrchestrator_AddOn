@@ -3,6 +3,21 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## The image scan lists findings that have no fix (2026-12-31)
+
+No application code, pane, image or version changed: `publish-images.yml`, a new weekly workflow, `.trivyignore.yaml`,
+the tests and the notes. "Here" is the owner's Windows computer, with no Docker running and no Trivy installed.
+Nothing was logged in to, pushed, tagged or started.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| The published image `v0.4.1` (`sha256:5dfb05c07bab...`), its layers downloaded and read, not run; its Debian packages compared with Trivy's vulnerability database of 2026-12-31 | yes | 17 HIGH or CRITICAL findings with no fix; the same method on the three sibling images gives exactly what their own scans printed that day |
+| Each reason in `.trivyignore.yaml` against that image's files | yes | as written in each entry |
+| `node --test tests/security/image-accepted-risk.test.mjs` (the entries, the two passes, and the summary step's script on made-up reports) | yes | all pass |
+| Trivy itself with this register | **no**, not installed here | the next dry run of `publish-images.yml` on `main` is the first real one; its summary should say that every finding is accepted |
+| `register-expiry.yml` on GitHub | **no** | its first Monday run after the merge; the same script runs in the three sibling add-ons |
+| actionlint and zizmor on the workflows | **no**, not installed here | CI's lint steps run both |
+
 ## A new engine release is checked for who built it (2026-12-30)
 
 No application code, pane, image, pin or version changed: `core-update.yml`, one new script, the tests and the notes.

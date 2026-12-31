@@ -152,9 +152,78 @@ jobs:
       - name: Unfixable base-image findings stay out of reach (no sqlite3, no dpkg-source, no CP1255 or CP1258 locale)
         env: { CHECK_PULL_NEVER: "1" }
         run: bash scripts/ci/check_unfixed_base_findings.sh "${IMAGE}:scan"
+      # The Trivy version is pinned, as in the three sibling add-ons: the action's own default is older than 0.72.0, the
+      # first release with the fix for GHSA-69fq-xp46-6x23.
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
+        with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true, version: v0.76.1 }
+      # The accepted-risk register. The gate above shows fixable findings only, so a HIGH or CRITICAL finding that has
+      # no fix yet never appears there. This second pass of the same Trivy lists every such finding that the register,
+      # .trivyignore.yaml, does not accept (an entry gives the reason, the owner and an expiry date). It does not fail
+      # the run (exit-code 0, and continue-on-error), and a broken pass shows a warning from the next step instead. The
+      # gate never reads the register, so an entry can never hide a finding that has a fix. skip-setup-trivy reuses the
+      # Trivy the gate installed, at the version pinned there (this pass sets none of its own). cache "false",
+      # TRIVY_SKIP_DB_UPDATE and TRIVY_SKIP_JAVA_DB_UPDATE keep the databases the gate downloaded: both passes use
+      # Trivy's default cache directory, and the action's cache restore would otherwise put an older copy back.
+      # tests/security/image-accepted-risk.test.mjs holds the register's rules and the order and settings of these steps.
+      - name: Register pass (HIGH/CRITICAL with no fix that .trivyignore.yaml does not accept; reports, does not fail the run)
+        id: register
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env: { TRIVY_SKIP_DB_UPDATE: "true", TRIVY_SKIP_JAVA_DB_UPDATE: "true" }
+        with:
+          image-ref: "${{ env.IMAGE }}:scan"
+          exit-code: "0"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: false
+          scanners: vuln
+          trivyignores: .trivyignore.yaml
+          skip-setup-trivy: true
+          cache: "false"
+          format: json
+          output: ${{ runner.temp }}/trivy-register.json
+      # Runs even when an earlier step failed, so a broken register pass is always reported; it only reads the report
+      # with jq (no Python). A report that is not Trivy's JSON format 2 with a Results list ({}, "Results": null, a new
+      # format) reads as "could not be read", never as "every finding accepted". Every value from the report is escaped
+      # before it reaches a ::warning (%, CR, LF) or a table cell (backslash, |, line breaks).
+      - name: Register pass summary (a warning and a table row for each finding not accepted; does not fail the run)
+        if: always()
+        env: { OUTCOME: "${{ steps.register.outcome }}" }
+        run: |
+          set -uo pipefail
+          report="${RUNNER_TEMP}/trivy-register.json"
+          note() { echo "::warning title=Accepted-risk register::$1"; { echo "### Accepted-risk register"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"; }
+          if [ "${OUTCOME:-}" != "success" ] || [ ! -s "$report" ]; then note "The register pass did not finish (outcome: ${OUTCOME:-none}), so findings with no fix were not checked against .trivyignore.yaml; see its log."; exit 0; fi
+          check='.SchemaVersion == 2 and (.Results | type == "array")'
+          lib='def wesc: tostring | gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+            def tesc: tostring | gsub("\\\\"; "\\\\") | gsub("\\|"; "\\|") | gsub("[\r\n]"; " ");
+            def found: [.Results[] | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")]
+              | group_by(.VulnerabilityID)[]
+              | {id: .[0].VulnerabilityID, severity: .[0].Severity, packages: ([.[].PkgName] | unique | join(" ")),
+                 version: .[0].InstalledVersion, status: (.[0].Status // "unknown")};'
+          warn='found | "::warning title=Not in the accepted-risk register::\(.id | wesc) (\(.severity | wesc)) in \(.packages | wesc) \(.version | wesc) has no fix (\(.status | wesc)) and is not accepted in .trivyignore.yaml"'
+          row='found | "| \(.id | tesc) | \(.severity | tesc) | \(.packages | tesc) | \(.version | tesc) | \(.status | tesc) |"'
+          if ! jq -e "$check" "$report" > /dev/null 2>&1 || ! warnings="$(jq -r "$lib $warn" "$report")" || ! rows="$(jq -r "$lib $row" "$report")"; then
+            note "The register report could not be read (it is not Trivy's JSON format 2 with a Results list), so findings with no fix were not checked against .trivyignore.yaml; see the log of the register pass."
+            exit 0
+          fi
+          if [ -z "$rows" ]; then
+            { echo "### Accepted-risk register"; echo; echo "Every HIGH or CRITICAL finding with no fix is accepted in \`.trivyignore.yaml\`, with a reason, an owner and an expiry date."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "register pass: every HIGH or CRITICAL finding with no fix is accepted in .trivyignore.yaml"
+            exit 0
+          fi
+          count="$(printf '%s\n' "$rows" | wc -l | tr -d ' ')"
+          printf '%s\n' "$warnings"
+          {
+            echo "### Accepted-risk register: ${count} finding(s) with no fix are not accepted"
+            echo
+            echo "Each needs a decision: add an entry to \`.trivyignore.yaml\` (a reason a stranger can check, an owner and an expiry date at most 180 days ahead), or change the image so the package is gone. This does not stop the run."
+            echo
+            echo "| Vulnerability | Severity | Packages | Installed version | Status |"
+            echo "| --- | --- | --- | --- | --- |"
+            printf '%s\n' "$rows"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
       # From here on, pushed v* tags only (the gate's output, and the event and ref themselves as a second lock the gate script cannot loosen).
       # After the scan, so the short-lived token's life is spent on the push and the attestation alone.
       # DOCKERHUB_OIDC_CONNECTIONID is the name the action reads; DOCKERHUB_CONNECTION is ours. EXPIREIN accepts 300-3600.

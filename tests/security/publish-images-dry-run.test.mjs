@@ -83,7 +83,7 @@ test("build, boundary check and scan run unconditionally, in that order, before 
   assert.match(steps[boundary], /@azure/);
   assert.match(steps[boundary], /api\/health/);
   assert.match(steps[boundary], /--read-only --tmpfs \/tmp --cap-drop ALL --security-opt no-new-privileges/);
-  assert.equal(field(steps[trivy], "with"), '{ image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }');
+  assert.equal(field(steps[trivy], "with"), '{ image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true, version: v0.76.1 }');
 });
 
 test("every step that can reach Docker Hub is conditioned on the gate and on a v* tag ref", () => {

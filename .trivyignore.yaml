@@ -1,0 +1,214 @@
+# Accepted risk for the lab image scan. Trivy (the scanner) reads this file in the register pass of
+# .github/workflows/publish-images.yml, which runs on every release tag and every dry run started by hand, right after
+# the gate.
+#
+# The two passes, and why this file is read by only one of them:
+#   the gate           HIGH and CRITICAL findings that have a fix available (`ignore-unfixed: true`) fail the run. It
+#                      does not read this file, so nothing written here can ever hide a finding that has a fix: update
+#                      the base image or the package instead.
+#   the register pass  every HIGH and CRITICAL finding with no fix yet that this file does not accept is listed as a
+#                      warning and in a table in the run summary. It does not fail the run, and a broken pass shows a
+#                      warning instead of a silent result.
+#
+# What an entry is: a vulnerability in the Debian base image that has no fix, with a reason it does not put this image
+# at risk for now. Every entry needs all four of these, and tests/security/image-accepted-risk.test.mjs fails on every
+# pull request when one is missing or wrong:
+#   id          the vulnerability id (CVE-..., GHSA-..., DSA-... or DLA-...)
+#   statement   the reason: why it does not put this image at risk, for a stranger to check (12 words or more)
+#   owner       the GitHub user who answers for the decision
+#   expired_at  the date the decision stops holding (YYYY-MM-DD, at most 180 days ahead). On that date Trivy stops
+#               hiding the finding, and the same test fails until someone re-reads the entry. Every Monday
+#               .github/workflows/register-expiry.yml looks 14 days ahead and opens one issue for those due.
+#
+# How to renew or remove an entry: run publish-images.yml by hand on main (a dry run; it publishes nothing) and read the
+# register pass. If Debian has shipped a fix, the gate fails on it: rebuild so the image picks it up, then delete the
+# entry. If there is still no fix, check that the statement is still true, move expired_at forward (never more than 180
+# days) and say so in the pull request. Do not add an entry only to make a warning go away: the reason must be one you
+# could defend to a reviewer.
+#
+# Three of these findings (CVE-2026-119586, CVE-2026-91094 and CVE-2026-146838) are also held out of reach by
+# scripts/ci/check_unfixed_base_findings.sh, which fails the build. This file does not replace that check.
+#
+# Where the list comes from (2026-12-31): the published image hybridcloudworks/img-mo-lab-addon:v0.4.1 (digest
+# sha256:5dfb05c07bab..., Debian 13, Node.js 26.15.1). Its layers were downloaded and read, not run, and its installed
+# Debian packages were compared with Trivy's own vulnerability database of that day. It has the same 17 findings as
+# the three sibling lab images, for which the same method gives exactly what their own register passes printed that
+# day. Trivy itself has not run this pass on this image yet: the first dry run after the merge is the proof.
+#
+# How the container is run: every capability dropped (cap_drop ALL) and no-new-privileges, which stops a setuid
+# program from gaining any privilege. The image does not set these; docker-compose.yml here and the website's lab-host
+# role do (saulpatinojr/HCW-HybridCloudWorks, lab-host/ansible/roles/addons/tasks/main.yml).
+#
+# Status: proposed on 2026-12-31. A merge here is not the owner's acceptance: the owner can reject any entry by
+# removing it.
+vulnerabilities:
+  - id: CVE-2025-69720
+    statement: >-
+      ncurses (libtinfo6, ncurses-base, ncurses-bin 6.5+20250216-2). The stack overflow is in the infocmp command-line
+      tool. infocmp is installed with the base image, but nothing in the lab image runs it: the container runs one
+      Node.js process, node apps/lab-api/dist/server.js, as the user node, and no file under /srv/addon starts another
+      program. An attacker would first need to run commands inside the container. Debian has no fix yet. Checked
+      2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-16742
+    statement: >-
+      systemd (libsystemd0, libudev1 257.13-1~deb13u1). The flaw is in systemd-homed. Only the two client libraries are
+      installed; systemd-homed and homectl are not in the image, and a container has no homed-managed users. Debian has
+      no fix yet. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-54369
+    statement: >-
+      acl (libacl1 2.3.2-2+b1). The symlink flaw needs a privileged program to call the libacl path functions on a path
+      an attacker controls. getfacl and setfacl are not in the image; the only programs that link libacl are base tools
+      (cp, mv, install, sed, tar, useradd, usermod) that the application never runs, and the node program does not link
+      it. The container has no privileged process: it runs as the user node. Debian has no fix yet. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-76642
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount,
+      util-linux). The flaw is in mount(8) running post-mount hooks after a failed helper. mount is installed setuid
+      root, but for a non-root user it acts only on an /etc/fstab line marked user, users, owner or group (mount(8),
+      "Non-superuser mounts", https://man7.org/linux/man-pages/man8/mount.8.html), and this image's /etc/fstab has no
+      entries. The container also runs with every capability dropped and no-new-privileges (see the header), so no
+      process in it can mount. The application never runs mount. Debian has no fix yet. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-78408
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in nsenter --join-cgroup. nsenter is
+      installed with the base image as an ordinary program (not setuid), so it runs with the caller's rights, and
+      entering another process's namespaces needs CAP_SYS_ADMIN, which the container does not have: it runs as the user
+      node with every capability dropped and no-new-privileges (see the header). The application never runs nsenter.
+      Debian has no fix yet. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-78409
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in the X-mount.subdir option. mount is
+      installed setuid root, but for a non-root user it acts only on an /etc/fstab line marked user, users, owner or
+      group (mount(8), "Non-superuser mounts", https://man7.org/linux/man-pages/man8/mount.8.html), and this image's
+      /etc/fstab has no entries. The container also runs with every capability dropped and no-new-privileges (see the
+      header), so no process in it can mount. The application never runs mount. Debian has no fix yet. Checked
+      2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-78410
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in restricted bind mounts. mount is
+      installed setuid root, but for a non-root user it acts only on an /etc/fstab line marked user, users, owner or
+      group (mount(8), "Non-superuser mounts", https://man7.org/linux/man-pages/man8/mount.8.html), and this image's
+      /etc/fstab has no entries. The container also runs with every capability dropped and no-new-privileges (see the
+      header), so no process in it can mount. The application never runs mount. Debian has no fix yet. Checked
+      2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-9538
+    statement: >-
+      perl-base 5.40.1-6+deb13u1 (Trivy status fix_deferred: Debian has chosen not to fix it yet). The flaw is in the
+      Perl module Archive::Tar. The module is not in the image (no Tar.pm anywhere in its file system) and nothing in
+      the lab image runs Perl, so the finding names a package that does not ship the vulnerable code. Checked
+      2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119373
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that feeds SQLite a crafted FTS5 (full-text
+      search) table with negative rowids and a prefix MATCH query. Nothing in the lab image uses SQLite: none of the 331
+      JavaScript files under /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js
+      add-on is installed, and the node program does not link this library. An upload is read as JSON or CSV and never
+      as a database file. Only liblastlog2 links the library, and nothing runs it; it cannot be removed, because the
+      essential util-linux package needs it through liblastlog2-2. The container runs one Node.js process as the user
+      node. Debian marks it no-dsa (minor issue) for Debian 13. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119374
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that feeds SQLite an attacker's database
+      file with a corrupted FTS5 (full-text search) index and then deletes rows from that index while FTS5's
+      secure-delete option is turned on. Nothing in the lab image uses SQLite: none of the 331 JavaScript files under
+      /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed, and the
+      node program does not link this library. An upload is read as JSON or CSV and never as a database file. Only
+      liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux package
+      needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa
+      (minor issue) for Debian 13. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119379
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that applies an attacker's changeset
+      through SQLite's session extension. Nothing in the lab image uses SQLite: none of the 331 JavaScript files under
+      /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed, and the
+      node program does not link this library. An upload is read as JSON or CSV and never as a database file. Only
+      liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux package
+      needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa
+      (minor issue) for Debian 13. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119586
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). The command injection is in the .recover command of the sqlite3
+      command-line program, which is not in this image; only the library is. The step before the scan in
+      publish-images.yml (scripts/ci/check_unfixed_base_findings.sh) fails if that program is ever present. The
+      container runs one Node.js process as the user node. Debian marks it no-dsa (minor issue) for Debian 13. Checked
+      2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-154739
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that runs an attacker's SQL: an FTS5
+      (full-text search) table with a page size of 65536, then a NEAR query, which overflows a heap buffer. Nothing in
+      the lab image uses SQLite: none of the 331 JavaScript files under /srv/addon (the lab API, the engine and their
+      packages) names it, no compiled Node.js add-on is installed, and the node program does not link this library. An
+      upload is read as JSON or CSV and never as a database file. Only liblastlog2 links the library, and nothing runs
+      it; it cannot be removed, because the essential util-linux package needs it through liblastlog2-2. The container
+      runs one Node.js process as the user node. Debian marks it no-dsa (minor issue) for Debian 13 and lists no fixed
+      version for any of its releases, sid included. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-154740
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that opens an attacker's database file, or
+      runs an attacker's SQL, with a malformed FTS5 (full-text search) index, and then makes a prefix MATCH query, which
+      overflows a heap buffer. Nothing in the lab image uses SQLite: none of the 331 JavaScript files under /srv/addon
+      (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed, and the node
+      program does not link this library. An upload is read as JSON or CSV and never as a database file. Only
+      liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux package
+      needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it no-dsa
+      (minor issue) for Debian 13 and lists no fixed version for any of its releases, sid included. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-159452
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that opens an attacker's database file, or
+      runs an attacker's SQL, with a malformed FTS5 (full-text search) index, and then makes a MATCH query limited to
+      one column, which overflows a heap buffer. Nothing in the lab image uses SQLite: none of the 331 JavaScript files
+      under /srv/addon (the lab API, the engine and their packages) names it, no compiled Node.js add-on is installed,
+      and the node program does not link this library. An upload is read as JSON or CSV and never as a database file.
+      Only liblastlog2 links the library, and nothing runs it; it cannot be removed, because the essential util-linux
+      package needs it through liblastlog2-2. The container runs one Node.js process as the user node. Debian marks it
+      no-dsa (minor issue) for Debian 13; SQLite 3.55.0 fixes it, and only forky and sid have that version. Checked
+      2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-91094
+    statement: >-
+      dpkg (dpkg 1.22.22). The directory traversal is in dpkg-source, when it unpacks a Debian 3.0 (quilt) source
+      package. dpkg-source belongs to the dpkg-dev package, which is not in this image, and the step before the scan in
+      publish-images.yml (scripts/ci/check_unfixed_base_findings.sh) fails if it ever is. Nothing in the lab image
+      unpacks source packages. dpkg itself is an essential package and stays. Debian marks it no-dsa (minor issue) for
+      Debian 13. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-146838
+    statement: >-
+      glibc (libc6, libc-bin 2.41-12+deb13u6). The buffer overflow needs a program to call wcrtomb or wcsrtombs while
+      the active locale uses the CP1255 or CP1258 character set; of glibc's locales only yi_US uses CP1255 and none uses
+      CP1258. The image's only compiled locale is C.utf8, so no program in it can select such a locale, and the step
+      before the scan in publish-images.yml (scripts/ci/check_unfixed_base_findings.sh) fails if one is ever present or
+      named. The C library cannot be removed. The container runs one Node.js process as the user node. Debian marks it
+      no-dsa (minor issue) for Debian 13. Checked 2026-12-31.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
