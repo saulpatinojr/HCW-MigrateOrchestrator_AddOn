@@ -9,6 +9,12 @@
 # on for every bump pull request, and GitHub merges only a bump whose required checks pass; the label never decides it.
 # The same release-asset method serves the Cloud Assessor and NetworkEyes pairs (a release wheel pinned by URL and sha256).
 #
+# Who built the release is checked too, not only that the file has not changed: scripts/verify-engine-provenance.sh
+# downloads the release's two tarballs and the signed provenance file beside them, and stops the run unless the signature says the
+# App's own release-cli.yml made them for this tag. Both jobs run it: `bump` before any of the new engine's code runs, and
+# `pull-request` again before it mints the App token. It needs no token and no extra permission, because the release is
+# public.
+#
 # Two jobs, so the upstream packages' code never shares a runner with the App's key. `bump` installs the new release
 # (npm ci runs the packages' install scripts), runs this edition's tests and the e2e suite against it, with no secret
 # and a read-only GITHUB_TOKEN, and hands its result over as an artifact: package.json, package-lock.json and the
@@ -151,6 +157,10 @@ jobs:
           node "${RUNNER_TEMP}/npm-pinned/package/bin/npm-cli.js" install --package-lock-only --ignore-scripts --allow-git=none --allow-remote=root --allow-file=none --allow-directory=root --no-audit --no-fund --no-update-notifier
           node scripts/core-update-pin.mjs check-lock --tag "$LATEST"
           git --no-pager diff --stat
+      - if: steps.refs.outputs.changed == 'true'
+        name: Verify who built the release, before any of its code runs
+        env: { LATEST: "${{ steps.refs.outputs.latest }}" }
+        run: bash scripts/verify-engine-provenance.sh "$LATEST"
       # From here on the job runs the upstream packages' code; no step below is given a token.
       - if: steps.refs.outputs.changed == 'true'
         id: compat
@@ -183,8 +193,8 @@ jobs:
           retention-days: 1
 
   # Job 2 of 2. A fresh runner with a clean checkout of the same commit. It runs none of the upstream packages' code
-  # and none of this repository's code except scripts/core-update-pin.mjs (from this checkout, i.e. main) and the
-  # hash-checked npm's lock-only install. It does not trust the artifact: it regenerates the bump itself and refuses the
+  # and none of this repository's code except scripts/core-update-pin.mjs and scripts/verify-engine-provenance.sh (from
+  # this checkout, i.e. main) and the hash-checked npm's lock-only install. It does not trust the artifact: it regenerates the bump itself and refuses the
   # artifact unless its package.json and package-lock.json are byte-identical to what it produced. Nothing from the
   # artifact is copied in; the outcome only picks the label, the title, the body text and the not-compatible warning.
   # Auto-merge does not read the outcome: it needs the repository variable CORE_AUTOMERGE and this job's own check, and
@@ -261,6 +271,10 @@ jobs:
           # Untrusted (job 1 ran upstream code): used for the label, the title, the body text and the not-compatible
           # warning only.
           echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
+      - if: needs.bump.outputs.changed == 'true' && !inputs.probe
+        name: Verify who built the release, before the pull request is opened
+        env: { LATEST: "${{ needs.bump.outputs.latest }}" }
+        run: bash scripts/verify-engine-provenance.sh "$LATEST"
       - id: app-token
         name: GitHub App token (this repository only; Contents and Pull requests write)
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0

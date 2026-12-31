@@ -3,6 +3,21 @@
 Web-front edition (`saulpatinojr/HCW-MigrateOrchestrator_AddOn`, ADR-0028). Everything below distinguishes what was executed
 from what was not. Engine, rule and UI validation lives upstream in `saulpatinojr/HCW-MigrateOrchestrator_App/VALIDATION.md`.
 
+## A new engine release is checked for who built it (2026-12-30)
+
+No application code, pane, image, pin or version changed: `core-update.yml`, one new script, the tests and the notes.
+"Here" is the owner's Windows computer (Git Bash, curl, the GitHub CLI 2.108.0). Nothing was logged in to, tagged or
+started.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `bash scripts/verify-engine-provenance.sh v0.5.0` against the real release this repository pins, with the GitHub CLI signed out | yes | exit 0: built by `release-cli.yml` in the App's repository for `v0.5.0` |
+| The same `gh attestation verify` call on that real release with one byte added to the file, with a changed signature, with another tag, and with another workflow | yes | exit 1 each time |
+| `node --test tests/security/verify-engine-provenance.test.mjs` (the script against a stand-in `curl` and `gh`, and where the workflow runs it) | yes | all pass |
+| `node --test` on the three `core-update` test files | yes | 2 fail, also on an unchanged `main` on this computer (one needs the right to make a symbolic link) |
+| actionlint and zizmor on the changed workflow | **no**, not installed here | CI's lint steps run both; this repository has no `.github/zizmor.yml`, so no ignore entry had to move |
+| `core-update.yml` on GitHub with the new step | **no** | it only does this work when the App publishes a newer release; that run is the first real one |
+
 ## A release that is already published is not published again (2026-12-30)
 
 No application code, pane, image or version changed: `publish-images.yml`, one new script, the tests and the notes.

@@ -107,7 +107,8 @@ The engine, rules and UI components are not written here. They are the App's two
 `@hybridcloudworks/migration-core` and `@hybridcloudworks/migration-ui`, installed from the tarballs attached to one App
 release. [`package.json`](package.json) names both by URL (today `v0.4.4`) and `package-lock.json` carries their
 integrity hashes, so `npm ci` refuses a tarball that changed. A new App release arrives through
-[`core-update.yml`](.github/workflows/core-update.yml): every six hours it checks for a newer release, installs it, runs
+[`core-update.yml`](.github/workflows/core-update.yml): every six hours it checks for a newer release, checks
+GitHub's signed record that the App's own release workflow built the tarballs (and stops if it did not), installs it, runs
 this repository's unit tests and browser tests against it with no secrets present, and opens a pull request that moves
 both URLs and the lock together, labelled `compatible` or `needs-adaptation`. Nothing is ever taken from the App's `main`
 branch. [`UPSTREAM.md`](UPSTREAM.md) is the running note of what each release changed.
