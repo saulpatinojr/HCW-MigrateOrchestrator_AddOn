@@ -20,8 +20,13 @@ export function positiveInt(env: NodeJS.ProcessEnv, name: string, dflt: number):
 /** Upper bound for every numeric setting: large enough for any real deployment, small enough that every derived value stays a safe integer. */
 export const MAX_SETTING = 1_000_000_000;
 
+/** What a host sets when it offers a cloud identity, or what a client secret arrives in. The lab edition starts under none of them. */
+const IDENTITY_VARIABLES = ["IDENTITY_ENDPOINT", "MSI_ENDPOINT", "AZURE_CLIENT_SECRET", "AZURE_FEDERATED_TOKEN_FILE", "AZURE_CLIENT_ID", "AZURE_TENANT_ID"];
+
 /** Builds the API options from the environment. Throws, with a clear message, on any value that would weaken a bound. */
 export function optionsFromEnv(env: NodeJS.ProcessEnv, repoRoot: string): LabApiOptions {
+  const identity = IDENTITY_VARIABLES.filter((name) => env[name]?.trim());
+  if (identity.length > 0) throw new Error(`the lab edition has no cloud connection by design and does not start with a cloud identity in its environment (${identity.join(", ")})`);
   return {
     staticDir: env.AMO_STATIC_DIR ?? join(repoRoot, "apps", "lab-web", "dist"),
     sampleCsvPath: join(repoRoot, "samples", "resources-csv", "sample-resources.csv"),

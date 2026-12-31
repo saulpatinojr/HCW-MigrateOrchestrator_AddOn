@@ -88,6 +88,7 @@ paths:
         "400": { description: "Invalid body, prohibited credential-shaped intent field, or bad file name", content: { application/json: { schema: { $ref: "#/components/schemas/ApiError" } } }, headers: *addon_headers }
         "403": { description: "turnstile_failed \u2014 human verification missing or rejected", content: { application/json: { schema: { $ref: "#/components/schemas/ApiError" } } }, headers: *addon_headers }
         "413": { description: "too_large \u2014 body exceeds 5 MB", headers: *addon_headers }
+        "415": { description: "unsupported_media_type \u2014 send application/json or text/csv", headers: *addon_headers }
         "422": { description: "ingestion_failed \u2014 CSV could not be ingested (missing NAME/TYPE columns, empty, binary)", headers: *addon_headers }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
@@ -188,7 +189,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, description: Stable snake_case machine code (rate_limited, overloaded, turnstile_not_configured, turnstile_failed, too_large, invalid_json, ingestion_failed, not_found, not_configured, not_enabled, execution_disabled, internal) }
+            code: { type: string, description: Stable snake_case machine code (rate_limited, overloaded, turnstile_not_configured, turnstile_failed, too_large, unsupported_media_type, method_not_allowed, invalid_json, ingestion_failed, not_found, not_configured, not_enabled, execution_disabled, internal) }
             message: { type: string, description: Visitor-safe; no hostnames, paths or stacks }
             details: { description: Optional machine detail (e.g. retryAfterSeconds, verification codes, ingestion warnings) }
     AddOnHealth:
